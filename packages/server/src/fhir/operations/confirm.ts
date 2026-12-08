@@ -3,6 +3,7 @@
 import { allOk, badRequest, extractServiceTypeReferences, flatMapFilter, OperationOutcomeError } from '@medplum/core';
 import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { Appointment, Slot } from '@medplum/fhirtypes';
+import { closeBookingTasks } from '../../booking/tasks';
 import { getAuthenticatedContext } from '../../context';
 import { copyPaths, getPath, withPath, withPaths } from '../../util/withpath';
 import { makeOperationDefinition } from './definitions';
@@ -89,12 +90,13 @@ export async function appointmentConfirmHandler(req: FhirRequest): Promise<FhirR
 
       // Set appointment.status to `booked`
       const updatedAppointment = await txRepo.updateResource<Appointment>({ ...appointment, status: 'booked' });
+      await closeBookingTasks(txRepo, updatedAppointment, 'completed');
 
       return [updatedAppointment, ...updatedSlots];
     },
     {
       serializable: true,
-      resourceTypes: ['Appointment', 'HealthcareService', 'Schedule', 'Slot'],
+      resourceTypes: ['Appointment', 'HealthcareService', 'Schedule', 'Slot', 'Task'],
       source: 'appointmentConfirm',
     }
   );

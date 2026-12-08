@@ -37,8 +37,7 @@ describe('AppsPage', () => {
 
   test('Patient apps', async () => {
     await setup('/Patient/123/apps');
-    expect(await screen.findByText('Apps')).toBeInTheDocument();
-    expect(screen.getByText('Vitals')).toBeInTheDocument();
+    expect(await screen.findByText('Vitals')).toBeInTheDocument();
   });
 
   test('Patient Smart App Launch', async () => {
@@ -46,8 +45,7 @@ describe('AppsPage', () => {
     window.open = mockOpen;
 
     await setup('/Patient/123/apps');
-    expect(await screen.findByText('Apps')).toBeInTheDocument();
-    expect(screen.getByText('Inferno Client')).toBeInTheDocument();
+    expect(await screen.findByText('Inferno Client')).toBeInTheDocument();
     expect(screen.getByText('Client application used for Inferno ONC compliance testing')).toBeInTheDocument();
 
     await act(async () => {
@@ -64,8 +62,7 @@ describe('AppsPage', () => {
     window.open = mockOpen;
 
     await setup('/Encounter/123/apps');
-    expect(await screen.findByText('Apps')).toBeInTheDocument();
-    expect(screen.getByText('Inferno Client')).toBeInTheDocument();
+    expect(await screen.findByText('Inferno Client')).toBeInTheDocument();
     expect(screen.getByText('Client application used for Inferno ONC compliance testing')).toBeInTheDocument();
 
     await act(async () => {
@@ -90,8 +87,6 @@ describe('AppsPage', () => {
     });
 
     await setup('/Patient/123/apps', medplum);
-    expect(await screen.findByText('Apps')).toBeInTheDocument();
-    expect(screen.getByText('Apps')).toBeInTheDocument();
-    expect(screen.getByText('Vitals')).toBeInTheDocument();
+    expect(await screen.findByText('Vitals')).toBeInTheDocument();
   });
 });

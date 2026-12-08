@@ -12,10 +12,10 @@ import MedplumCodeBlock from '@site/src/components/MedplumCodeBlock';
 
 Spaces is the in-app AI assistant in [Medplum Provider](https://provider.medplum.com). It can answer questions and summarize FHIR records through the project's configured AI model. The [bot workflow](/docs/bots) also supports model-directed FHIR requests and generated charts.
 
-The Provider app source lives in [`examples/medplum-provider`](https://github.com/medplum/medplum/tree/main/examples/medplum-provider). Self-hosted projects can run this workflow locally with the three [demo bot implementations](https://github.com/medplum/medplum/tree/main/examples/medplum-demo-bots/src/spaces) or use the [FHIR AI operation directly](#run-spaces-with-the-fhir-ai-operation).
+The Provider app source lives in [`apps/doctor`](https://github.com/DataMeowTt/smart-hospital-platform/tree/main/apps/doctor). Self-hosted projects can run this workflow locally with the three [demo bot implementations](https://github.com/DataMeowTt/smart-hospital-platform/tree/main/scripts/spaces/bots) or use the [FHIR AI operation directly](#run-spaces-with-the-fhir-ai-operation).
 
 :::caution[Medplum Team Setup for Spaces Bots]
-The bot workflow uses the `ai` and `bots` project features and three Spaces bots. For Medplum-hosted projects, [contact the Medplum team](mailto:info+spaces@medplum.com?subject=Spaces%20for%20Medplum). For a local synthetic project, follow the Provider README and run `examples/medplum-demo-bots/scripts/setup-spaces-local.mjs`.
+The bot workflow uses the `ai` and `bots` project features and three Spaces bots. For Medplum-hosted projects, [contact the Medplum team](mailto:info+spaces@medplum.com?subject=Spaces%20for%20Medplum). For a local synthetic project, follow the Provider README and run `scripts/spaces/setup-spaces-local.mjs`.
 :::
 
 The bot workflow takes its prompts from three [`Communication`](/docs/api/fhir/resources/communication) resources. See [Author System Prompt Communications](#author-system-prompt-communications) to tailor the prompts to your workflow.
@@ -219,7 +219,7 @@ Outputs: a structured chart event. Provider validates the data and renders it wi
 
 Spaces is a true ReAct-style agent, not a single OpenAI round trip. Per user prompt, the translator may chain several FHIR calls before producing a final answer.
 
-The loop in [`spaceMessaging.ts`](https://github.com/medplum/medplum/blob/main/examples/medplum-provider/src/utils/spaceMessaging.ts) runs like this:
+The loop in [`spaceMessaging.ts`](https://github.com/DataMeowTt/smart-hospital-platform/blob/main/apps/doctor/src/utils/spaceMessaging.ts) runs like this:
 
 1. Invoke the translator with the current conversation.
 2. If it returns no tool calls, exit the loop with its `content` as the final answer.
@@ -233,7 +233,7 @@ The loop is capped at `MAX_AGENT_ITERATIONS = 10`. When the cap is hit, the loop
 
 ### Adjusting The Cap
 
-Because Spaces ships as an example implementation, the cap is a constant in the Provider source, not a runtime setting. To change it, fork [`examples/medplum-provider`](https://github.com/medplum/medplum/tree/main/examples/medplum-provider) and edit `MAX_AGENT_ITERATIONS` in `src/utils/spaceMessaging.ts`.
+Because Spaces ships as an example implementation, the cap is a constant in the Provider source, not a runtime setting. To change it, fork [`apps/doctor`](https://github.com/DataMeowTt/smart-hospital-platform/tree/main/apps/doctor) and edit `MAX_AGENT_ITERATIONS` in `src/utils/spaceMessaging.ts`.
 
 :::tip
 If you find users routinely hitting the cap, tighten the translator system prompt first. Many long loops come from the model fetching adjacent data it does not need.
@@ -256,7 +256,7 @@ The dropdown contents are driven by a project setting named `aiModels`, so admin
 ]
 ```
 
-When `aiModels` is unset or empty, the UI falls back to a built-in default list (see [`spaceModels.ts`](https://github.com/medplum/medplum/blob/main/examples/medplum-provider/src/utils/spaceModels.ts)). Combined with the `LLM_BASE_URL` project secret on [`$ai`](/docs/ai/ai-operation), this lets you point Spaces at a LiteLLM proxy and expose that proxy's model names to users.
+When `aiModels` is unset or empty, the UI falls back to a built-in default list (see [`spaceModels.ts`](https://github.com/DataMeowTt/smart-hospital-platform/blob/main/apps/doctor/src/utils/spaceModels.ts)). Combined with the `LLM_BASE_URL` project secret on [`$ai`](/docs/ai/ai-operation), this lets you point Spaces at a LiteLLM proxy and expose that proxy's model names to users.
 
 :::caution[Model names must match your LiteLLM config]
 When routing through a LiteLLM proxy, each `value` must exactly match a `model_name` alias defined in the proxy's `config.yaml` – that field is LiteLLM's routing key. Neither the UI nor `$ai` validates the value; an unrecognized name surfaces as a failed AI call at request time, not a save error. The `label` is cosmetic. Keep the `aiModels` list in sync with the proxy config when you add or rename models.

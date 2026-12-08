@@ -66,11 +66,7 @@ function getTabs(resourceType: string): string[] {
     result.push('Payload');
   }
 
-  result.push('Details', 'Edit', 'Event', 'History', 'Blame', 'JSON', 'Apps', 'Profiles');
-
-  if (resourceType === 'Patient') {
-    result.push('Accounts', 'Export');
-  }
+  result.push('Details', 'Edit', 'History');
 
   return result;
 }

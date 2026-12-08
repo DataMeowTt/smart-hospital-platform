@@ -14,9 +14,9 @@ for dir in `ls packages`; do
   fi
 done
 
-for dir in `ls examples`; do
-  if test -d "examples/$dir/node_modules"; then
-    rm -rf "examples/$dir/node_modules"
+for dir in `ls apps`; do
+  if test -d "apps/$dir/node_modules"; then
+    rm -rf "apps/$dir/node_modules"
   fi
 done
 

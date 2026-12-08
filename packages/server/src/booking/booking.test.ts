@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { WithId } from '@medplum/core';
 import { createReference, SchedulingParametersURI, toServiceTypeCodeableConcepts } from '@medplum/core';
-import type { Appointment, Bundle, HealthcareService, Practitioner, Schedule, Slot } from '@medplum/fhirtypes';
+import type { Appointment, Bundle, HealthcareService, Practitioner, Schedule, Slot, Task } from '@medplum/fhirtypes';
 import express from 'express';
 import type { Response } from 'supertest';
 import request from 'supertest';
@@ -137,6 +137,31 @@ describe('Booking', () => {
     expect(cancelled.body.status).toBe('cancelled');
     expect((await post(patient, cancel)).status).toBe(400);
     expect(await findTimes(otherPatient)).toContain(time);
+  });
+
+  test('Doctor gets a task that closes with the appointment', async () => {
+    const getTask = async (appointmentId: string): Promise<Task | undefined> => {
+      const owner = `Practitioner/${doctor.profile.id}`;
+      const res = await get(doctor, `/fhir/R4/Task?owner=${owner}&focus=Appointment/${appointmentId}`);
+      expect(res.body.entry).toHaveLength(1);
+      return (res.body as Bundle<Task>).entry?.[0].resource;
+    };
+    const [time, nextTime] = await findTimes(patient);
+
+    const { body: first } = await book(patient, time);
+    expect(await getTask(first.id)).toMatchObject({
+      status: 'requested',
+      for: { reference: `Patient/${patient.profile.id}` },
+      restriction: { period: { end: time } },
+    });
+    expect((await post(doctor, `/fhir/R4/Appointment/${first.id}/$confirm`)).status).toBe(200);
+    expect((await getTask(first.id))?.status).toBe('completed');
+    expect((await post(patient, `/booking/${first.id}/cancel`)).status).toBe(200);
+    expect((await getTask(first.id))?.status).toBe('completed');
+
+    const { body: second } = await book(patient, nextTime);
+    expect((await post(patient, `/booking/${second.id}/cancel`)).status).toBe(200);
+    expect((await getTask(second.id))?.status).toBe('cancelled');
   });
 
   test('Two patients cannot get the same time', async () => {

@@ -5,6 +5,7 @@ import type { WithId } from '@medplum/core';
 import { allOk, badRequest, OperationOutcomeError } from '@medplum/core';
 import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { Appointment, CodeableConcept } from '@medplum/fhirtypes';
+import { closeBookingTasks } from '../../booking/tasks';
 import { getAuthenticatedContext } from '../../context';
 import { withPaths } from '../../util/withpath';
 import type { Repository } from '../repo';
@@ -79,10 +80,11 @@ export async function cancelAppointment(
 
       const updatedAppointment = await txRepo.updateResource(appointment);
       await Promise.all(slots.map((slot) => txRepo.deleteResource('Slot', slot.id)));
+      await closeBookingTasks(txRepo, updatedAppointment, 'cancelled');
       return updatedAppointment;
     },
     {
-      resourceTypes: ['Appointment', 'Slot'],
+      resourceTypes: ['Appointment', 'Slot', 'Task'],
       source: 'appointmentCancelHandler',
       serializable: true,
     }

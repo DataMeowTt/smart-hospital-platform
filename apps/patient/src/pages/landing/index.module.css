@@ -1,0 +1,13 @@
+.anchor {
+  scroll-margin-top: 80px;
+}
+
+/* More cards than the signed-in home page, so more scrolling for the same speed */
+.services {
+  --records-height: 340vh;
+}
+
+.number {
+  font-size: 2.25rem;
+  font-weight: 700;
+}

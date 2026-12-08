@@ -32,4 +32,4 @@ ENTRYPOINT ["node", "--experimental-loader=@opentelemetry/instrumentation/hook.m
 FROM caddy:2-alpine AS proxy
 COPY deploy/spaces/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /workspace/packages/app/dist /srv/admin
-COPY --from=build /workspace/examples/medplum-provider/dist /srv/provider
+COPY --from=build /workspace/apps/doctor/dist /srv/provider

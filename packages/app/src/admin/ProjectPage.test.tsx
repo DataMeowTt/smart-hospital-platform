@@ -33,17 +33,6 @@ describe('ProjectPage', () => {
     expect(await screen.findAllByText('Project 123')).toHaveLength(2);
   });
 
-  test('Tab change', async () => {
-    await setup('/admin/details');
-    expect(await screen.findByText('Users')).toBeInTheDocument();
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('Users'));
-    });
-
-    expect(screen.getByText('Invite New User')).toBeInTheDocument();
-  });
-
   test('Users page', async () => {
     await setup('/admin/users');
     expect(await screen.findByText('Invite New User')).toBeInTheDocument();

@@ -26,7 +26,8 @@ Stack staging chạy trên một máy chủ. Caddy phục vụ Admin App, Provid
 
    ```sh
    npm ci
-   node --env-file=deploy/spaces/.env examples/medplum-demo-bots/scripts/setup-spaces-local.mjs --staging --create-project --fixtures --activate
+   npm exec -- turbo run build --filter=@medplum/core
+   node --env-file=deploy/spaces/.env scripts/spaces/setup-spaces-local.mjs --staging --create-project --fixtures --activate
    ```
 
 6. Sao chép ID project script in ra vào `SPACES_STAGING_PROJECT_ID`. Chạy lại lệnh `up -d --no-build --wait` để API nhận ID. Script đã bật `ai`, `bots`, `ai-realtime` và `spacesStagingActions` trên project giả lập. Dùng **Project Admin → Details** để kiểm tra đang đứng đúng project.
@@ -37,7 +38,7 @@ Stack staging chạy trên một máy chủ. Caddy phục vụ Admin App, Provid
 ## Kiểm thử
 
 ```sh
-node --env-file=deploy/spaces/.env examples/medplum-demo-bots/scripts/setup-spaces-local.mjs --staging --verify --verify-actions
+node --env-file=deploy/spaces/.env scripts/spaces/setup-spaces-local.mjs --staging --verify --verify-actions
 ```
 
 Script dùng dữ liệu giả lập để kiểm tra bot, SSE, quyền của tài khoản chỉ đọc, xác nhận, gửi lại, tranh chỗ, audit và báo cáo. Trên trình duyệt, mở Spaces và chạy các kịch bản sau.

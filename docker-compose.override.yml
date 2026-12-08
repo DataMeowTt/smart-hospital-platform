@@ -1,0 +1,6 @@
+# Local settings: keep the existing data volume, and use port 5433 because Homebrew Postgres uses 5432.
+name: smart-hospital-platform
+services:
+  postgres:
+    ports: !override
+      - '5433:5432'

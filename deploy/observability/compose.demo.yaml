@@ -1,0 +1,126 @@
+x-demo-build: &demo-build
+  context: .
+  dockerfile: deploy/spaces/Dockerfile
+  args:
+    MEDPLUM_BASE_URL: http://localhost:${OBS_DEMO_API_PORT:-18103}/
+    MEDPLUM_GIT_SHORTHASH: ${OBS_DEMO_REVISION:-local}
+
+x-demo-web: &demo-web
+  image: smart-hospital-observability-web:${OBS_DEMO_REVISION:-local}
+  build:
+    <<: *demo-build
+    target: observability-web
+
+services:
+  postgres:
+    image: postgres:16
+    command:
+      - postgres
+      - -c
+      - default_transaction_isolation=REPEATABLE READ
+      - -c
+      - shared_preload_libraries=pg_stat_statements,auto_explain
+    environment:
+      POSTGRES_USER: medplum
+      POSTGRES_PASSWORD: ${OBS_DEMO_POSTGRES_PASSWORD:?Set OBS_DEMO_POSTGRES_PASSWORD}
+    volumes:
+      - demo-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'medplum']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: valkey/valkey:8.1.11
+    command:
+      - valkey-server
+      - --appendonly
+      - 'yes'
+      - --requirepass
+      - ${OBS_DEMO_REDIS_PASSWORD:?Set OBS_DEMO_REDIS_PASSWORD}
+    environment:
+      VALKEYCLI_AUTH: ${OBS_DEMO_REDIS_PASSWORD:?Set OBS_DEMO_REDIS_PASSWORD}
+    volumes:
+      - demo-redis:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: smart-hospital-observability-api:${OBS_DEMO_REVISION:-local}
+    build:
+      <<: *demo-build
+      target: server
+    command: ['env']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MEDPLUM_PORT: '8103'
+      MEDPLUM_BASE_URL: http://localhost:${OBS_DEMO_API_PORT:-18103}/
+      MEDPLUM_APP_BASE_URL: http://localhost:${OBS_DEMO_ADMIN_PORT:-13300}/
+      MEDPLUM_STORAGE_BASE_URL: http://localhost:${OBS_DEMO_API_PORT:-18103}/storage/
+      MEDPLUM_ALLOWED_ORIGINS: http://localhost:${OBS_DEMO_PATIENT_PORT:-13301},http://localhost:${OBS_DEMO_DOCTOR_PORT:-13302}
+      MEDPLUM_DATABASE_HOST: postgres
+      MEDPLUM_DATABASE_PORT: '5432'
+      MEDPLUM_DATABASE_DBNAME: medplum
+      MEDPLUM_DATABASE_USERNAME: medplum
+      MEDPLUM_DATABASE_PASSWORD: ${OBS_DEMO_POSTGRES_PASSWORD:?Set OBS_DEMO_POSTGRES_PASSWORD}
+      MEDPLUM_REDIS_HOST: redis
+      MEDPLUM_REDIS_PORT: '6379'
+      MEDPLUM_REDIS_PASSWORD: ${OBS_DEMO_REDIS_PASSWORD:?Set OBS_DEMO_REDIS_PASSWORD}
+      MEDPLUM_BINARY_STORAGE: file:/var/lib/medplum/binary/
+      MEDPLUM_DEFAULT_SUPER_ADMIN_EMAIL: observer@example.test
+      MEDPLUM_DEFAULT_SUPER_ADMIN_PASSWORD: ${OBS_DEMO_ADMIN_PASSWORD:?Set OBS_DEMO_ADMIN_PASSWORD}
+      MEDPLUM_REGISTER_ENABLED: 'false'
+      MEDPLUM_LOG_LEVEL: warn
+      MEDPLUM_STORE_BOT_INPUT: 'false'
+      OTLP_METRICS_ENDPOINT: ${OTLP_METRICS_ENDPOINT:-http://otel-collector:4318/v1/metrics}
+      OTEL_TRACES_EXPORTER: none
+    ports:
+      - '127.0.0.1:${OBS_DEMO_API_PORT:-18103}:8103'
+    volumes:
+      - demo-binary:/var/lib/medplum/binary
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:8103/healthcheck").then(async r => { const h = await r.json(); if (!r.ok || h.postgres !== true || h.redis !== true) process.exit(1); }).catch(() => process.exit(1))',
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 50
+      start_period: 45s
+
+  admin:
+    <<: *demo-web
+    environment:
+      OBS_APP_ROOT: /srv/admin
+    ports:
+      - '127.0.0.1:${OBS_DEMO_ADMIN_PORT:-13300}:80'
+
+  patient:
+    <<: *demo-web
+    environment:
+      OBS_APP_ROOT: /srv/patient
+    ports:
+      - '127.0.0.1:${OBS_DEMO_PATIENT_PORT:-13301}:80'
+
+  doctor:
+    <<: *demo-web
+    environment:
+      OBS_APP_ROOT: /srv/doctor
+    ports:
+      - '127.0.0.1:${OBS_DEMO_DOCTOR_PORT:-13302}:80'
+
+volumes:
+  demo-postgres:
+  demo-redis:
+  demo-binary:

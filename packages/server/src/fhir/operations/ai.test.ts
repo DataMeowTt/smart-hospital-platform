@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { ContentType } from '@medplum/core';
-import type { OperationOutcome, Parameters } from '@medplum/fhirtypes';
+import { ContentType, Logger } from '@medplum/core';
+import type { OperationOutcome, Parameters, ParametersParameter } from '@medplum/fhirtypes';
 import express from 'express';
 import type { Response } from 'supertest';
 import request from 'supertest';
@@ -9,6 +9,7 @@ import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 import { initApp, shutdownApp } from '../../app';
 import { loadTestConfig } from '../../config/loader';
+import * as telemetry from '../../otel/otel';
 import { createTestProject, initTestAuth } from '../../test.setup';
 
 const app = express();
@@ -1261,6 +1262,10 @@ describe('AI Operation', () => {
   });
 
   describe('Streaming with tool calls', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     /**
      * Builds a mock fetch response that yields `chunks` from the SSE reader, one read at a time.
      * @param chunks - Raw SSE text to emit, in order
@@ -1322,7 +1327,7 @@ describe('AI Operation', () => {
      * @param params - Parameters to send, beyond the required messages and model
      * @returns The supertest response
      */
-    async function postStreaming(params: { name: string; valueString: string }[] = []): Promise<Response> {
+    async function postStreaming(params: ParametersParameter[] = []): Promise<Response> {
       return request(app)
         .post('/fhir/R4/$ai')
         .set('Authorization', 'Bearer ' + accessToken)
@@ -1338,11 +1343,18 @@ describe('AI Operation', () => {
         });
     }
 
-    test('Sends tools and stream together', async () => {
-      global.fetch = vi.fn().mockResolvedValue(mockSseStream([]));
+    test('Sends tools and stream together and counts blank output as an error', async () => {
+      const requests = vi.spyOn(telemetry, 'incrementCounter');
+      const firstContent = vi.spyOn(telemetry, 'recordHistogramValue');
+      global.fetch = vi.fn().mockResolvedValue(mockSseStream(['data: {"choices":[{"delta":{"content":" "}}]}\n\n']));
 
       const res = await postStreaming([{ name: 'tools', valueString: JSON.stringify(fhirTools) }]);
       expect(res).toHaveStatus(200);
+
+      expect(requests.mock.calls.filter(([name]) => name === 'medplum.ai.stream.requests')).toEqual([
+        ['medplum.ai.stream.requests', { attributes: { outcome: 'error' } }],
+      ]);
+      expect(firstContent.mock.calls.filter(([name]) => name === 'medplum.ai.stream.first_content')).toEqual([]);
 
       // Regression guard: tools used to be dropped whenever stream was set, which made
       // streaming and tool calling mutually exclusive.
@@ -1353,6 +1365,8 @@ describe('AI Operation', () => {
     });
 
     test('Reassembles a tool call split across chunks', async () => {
+      const requests = vi.spyOn(telemetry, 'incrementCounter');
+      const firstContent = vi.spyOn(telemetry, 'recordHistogramValue');
       global.fetch = vi
         .fn()
         .mockResolvedValue(
@@ -1366,6 +1380,10 @@ describe('AI Operation', () => {
       const res = await postStreaming([{ name: 'tools', valueString: JSON.stringify(fhirTools) }]);
       expect(res).toHaveStatus(200);
 
+      expect(requests.mock.calls.filter(([name]) => name === 'medplum.ai.stream.requests')).toEqual([
+        ['medplum.ai.stream.requests', { attributes: { outcome: 'success' } }],
+      ]);
+      expect(firstContent.mock.calls.filter(([name]) => name === 'medplum.ai.stream.first_content')).toEqual([]);
       const { payloads, frames } = parseSse(res.text);
       const toolCallFrames = framesOfKind(frames, 'tool_calls');
       expect(toolCallFrames).toHaveLength(1);
@@ -1382,6 +1400,8 @@ describe('AI Operation', () => {
     });
 
     test('Streams content and tool calls in the same turn', async () => {
+      const requests = vi.spyOn(telemetry, 'incrementCounter');
+      const firstContent = vi.spyOn(telemetry, 'recordHistogramValue');
       global.fetch = vi
         .fn()
         .mockResolvedValue(
@@ -1396,6 +1416,12 @@ describe('AI Operation', () => {
       expect(res).toHaveStatus(200);
 
       const { frames } = parseSse(res.text);
+      expect(requests.mock.calls.filter(([name]) => name === 'medplum.ai.stream.requests')).toEqual([
+        ['medplum.ai.stream.requests', { attributes: { outcome: 'success' } }],
+      ]);
+      expect(firstContent.mock.calls.filter(([name]) => name === 'medplum.ai.stream.first_content')).toEqual([
+        ['medplum.ai.stream.first_content', expect.any(Number), { options: { unit: 's' } }],
+      ]);
       // Content forwards as it arrives; the tool call can only be sent once complete
       expect(framesOfKind(frames, 'content')).toStrictEqual(['Looking', ' that up']);
       expect(framesOfKind(frames, 'tool_calls')).toStrictEqual([
@@ -1433,7 +1459,8 @@ describe('AI Operation', () => {
       ]);
     });
 
-    test('Passes through arguments that never became valid JSON', async () => {
+    test('Passes through malformed tool arguments and counts the turn as an error', async () => {
+      const requests = vi.spyOn(telemetry, 'incrementCounter');
       global.fetch = vi
         .fn()
         .mockResolvedValue(
@@ -1446,6 +1473,9 @@ describe('AI Operation', () => {
       expect(res).toHaveStatus(200);
 
       const { frames } = parseSse(res.text);
+      expect(requests.mock.calls.filter(([name]) => name === 'medplum.ai.stream.requests')).toEqual([
+        ['medplum.ai.stream.requests', { attributes: { outcome: 'error' } }],
+      ]);
       // A truncated fragment is handed to the client as-is rather than throwing away the call
       expect(framesOfKind(frames, 'tool_calls')).toStrictEqual([
         [{ id: 'call_cut', type: 'function', function: { name: 'fhir_request', arguments: '{"method":"GET"' } }],
@@ -1473,12 +1503,18 @@ describe('AI Operation', () => {
       expect(framesOfKind(frames, 'raw')).toContainEqual({ usage: { prompt_tokens: 10, completion_tokens: 2 } });
     });
 
-    test('Reports an upstream failure in-band and still closes the stream', async () => {
+    test.each([
+      { status: 401, statusText: 'Unauthorized', outcome: 'error' },
+      { status: 429, statusText: 'Too Many Requests', outcome: 'rate_limited' },
+    ])('Reports upstream HTTP $status in-band and records $outcome', async ({ status, statusText, outcome }) => {
+      const requests = vi.spyOn(telemetry, 'incrementCounter');
+      const firstContent = vi.spyOn(telemetry, 'recordHistogramValue');
+      const logError = vi.spyOn(Logger.prototype, 'error');
       global.fetch = vi.fn().mockResolvedValue({
         ok: false,
-        status: 401,
-        statusText: 'Unauthorized',
-        json: vi.fn().mockResolvedValue({ error: { message: 'Incorrect API key provided' } }),
+        status,
+        statusText,
+        json: vi.fn().mockResolvedValue({ error: { message: 'Synthetic provider error with sensitive context' } }),
       });
 
       const res = await postStreaming([{ name: 'tools', valueString: JSON.stringify(fhirTools) }]);
@@ -1489,8 +1525,56 @@ describe('AI Operation', () => {
 
       const { payloads, frames } = parseSse(res.text);
       expect(frames).toHaveLength(1);
-      expect(frames[0].error).toContain('401');
+      expect(frames[0].error).toContain(String(status));
       expect(payloads[payloads.length - 1]).toBe('[DONE]');
+      expect(logError.mock.calls.filter(([message]) => message === 'AI streaming failed')).toEqual([
+        ['AI streaming failed', { outcome }],
+      ]);
+      expect(requests.mock.calls.filter(([name]) => name === 'medplum.ai.stream.requests')).toEqual([
+        ['medplum.ai.stream.requests', { attributes: { outcome } }],
+      ]);
+      expect(firstContent.mock.calls.filter(([name]) => name === 'medplum.ai.stream.first_content')).toEqual([]);
+    });
+
+    test.each([
+      {
+        api: 'chat',
+        terminal: 'length',
+        chunks: [
+          'data: {"choices":[{"delta":{"content":"Partial text"}}]}\n\n',
+          'data: {"choices":[{"finish_reason":"length"}]}\n\n',
+        ],
+      },
+      {
+        api: 'responses',
+        terminal: 'response.incomplete',
+        chunks: [
+          'data: {"type":"response.output_text.delta","delta":"Partial text"}\n\n',
+          'data: {"type":"response.incomplete"}\n\n',
+        ],
+      },
+      {
+        api: 'responses',
+        terminal: 'response.failed',
+        chunks: [
+          'data: {"type":"response.output_text.delta","delta":"Partial text"}\n\n',
+          'data: {"type":"response.failed","response":{"error":{"message":"Synthetic failure"}}}\n\n',
+        ],
+      },
+    ])('Counts $terminal as an error despite partial text', async ({ api, chunks }) => {
+      const requests = vi.spyOn(telemetry, 'incrementCounter');
+      const firstContent = vi.spyOn(telemetry, 'recordHistogramValue');
+      global.fetch = vi.fn().mockResolvedValue(mockSseStream(chunks));
+
+      const res = await postStreaming([{ name: 'api', valueCode: api }]);
+      expect(res).toHaveStatus(200);
+      const { payloads, frames } = parseSse(res.text);
+      expect(framesOfKind(frames, 'content')).toEqual(['Partial text']);
+      expect(payloads[payloads.length - 1]).toBe('[DONE]');
+      expect(requests.mock.calls.filter(([name]) => name === 'medplum.ai.stream.requests')).toEqual([
+        ['medplum.ai.stream.requests', { attributes: { outcome: 'error' } }],
+      ]);
+      expect(firstContent.mock.calls.filter(([name]) => name === 'medplum.ai.stream.first_content')).toEqual([]);
     });
 
     test('Sends no tool_calls frame when the model requests none', async () => {

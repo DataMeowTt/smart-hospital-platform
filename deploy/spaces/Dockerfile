@@ -9,7 +9,7 @@ ENV MEDPLUM_BASE_URL=$MEDPLUM_BASE_URL \
     MEDPLUM_GIT_SHORTHASH=$MEDPLUM_GIT_SHORTHASH \
     MEDPLUM_REGISTER_ENABLED=false \
     NODE_OPTIONS=--max-old-space-size=4096
-RUN ./node_modules/.bin/turbo run build --filter=@medplum/server --filter=@medplum/app --filter=medplum-provider --concurrency=2
+RUN --mount=type=cache,target=/workspace/.turbo/cache ./node_modules/.bin/turbo run build --filter=@medplum/server --filter=@medplum/app --filter=medplum-provider --concurrency=2
 
 FROM build AS server-dependencies
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund --prefer-offline
@@ -28,6 +28,15 @@ COPY --from=server-dependencies /workspace/packages/fhirtypes ./packages/fhirtyp
 COPY --from=server-dependencies /workspace/packages/server ./packages/server
 EXPOSE 8103
 ENTRYPOINT ["node", "--experimental-loader=@opentelemetry/instrumentation/hook.mjs", "--import", "./packages/server/dist/otel/instrumentation.js", "./packages/server/dist/index.js"]
+
+FROM build AS observability-assets
+RUN --mount=type=cache,target=/workspace/.turbo/cache ./node_modules/.bin/turbo run build --filter=foomedical --concurrency=2
+
+FROM caddy:2-alpine AS observability-web
+COPY deploy/observability/Caddyfile.demo /etc/caddy/Caddyfile
+COPY --from=observability-assets /workspace/packages/app/dist /srv/admin
+COPY --from=observability-assets /workspace/apps/patient/dist /srv/patient
+COPY --from=observability-assets /workspace/apps/doctor/dist /srv/doctor
 
 FROM caddy:2-alpine AS proxy
 COPY deploy/spaces/Caddyfile /etc/caddy/Caddyfile

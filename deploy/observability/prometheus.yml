@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 5s
+  evaluation_interval: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: smart-hospital-probe
+    static_configs:
+      - targets: ['probe:9115']

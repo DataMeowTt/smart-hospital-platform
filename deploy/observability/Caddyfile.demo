@@ -1,0 +1,5 @@
+:80 {
+	root * {$OBS_APP_ROOT}
+	try_files {path} /index.html
+	file_server
+}

@@ -1,0 +1,58 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ['--config=/etc/otelcol-contrib/config.yaml']
+    volumes:
+      - ./deploy/observability/collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${OBS_PROMETHEUS_RETENTION:-7d}
+      - --web.enable-otlp-receiver
+    ports:
+      - '127.0.0.1:${OBS_PROMETHEUS_PORT:-19090}:9090'
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - observability-prometheus:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${OBS_GRAFANA_PASSWORD:-smart-hospital-local}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      OBS_PROMETHEUS_URL: ${OBS_PROMETHEUS_URL:-http://prometheus:9090}
+    ports:
+      - '127.0.0.1:${OBS_GRAFANA_PORT:-13000}:3000'
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - observability-grafana:/var/lib/grafana
+    restart: unless-stopped
+
+  probe:
+    image: node:24-bookworm-slim
+    command: ['node', '/app/probe.mjs']
+    user: node
+    read_only: true
+    environment:
+      OBS_ADMIN_URL: ${OBS_ADMIN_URL:-http://admin:80/signin}
+      OBS_PATIENT_URL: ${OBS_PATIENT_URL:-http://patient:80/signin}
+      OBS_DOCTOR_URL: ${OBS_DOCTOR_URL:-http://doctor:80/signin}
+      OBS_API_URL: ${OBS_API_URL:-http://api:8103/healthcheck}
+    volumes:
+      - ./deploy/observability/probe.mjs:/app/probe.mjs:ro
+    restart: unless-stopped
+
+volumes:
+  observability-prometheus:
+  observability-grafana:

@@ -1,0 +1,8 @@
+services:
+  api:
+    environment:
+      NODE_OPTIONS: --import=/workspace/observability-openai-fixture.mjs
+      OBS_DEMO_OPENAI_FIXTURE: 'true'
+    volumes:
+      - ./deploy/observability/fixtures/openai.mjs:/workspace/observability-openai-fixture.mjs:ro
+      - ./deploy/observability/fixtures/verify-ai.mjs:/workspace/observability-verify-ai.mjs:ro

@@ -101,6 +101,8 @@ type AiStreamEvent =
   | { readonly type: 'tool_calls'; readonly toolCalls: AiToolCall[] }
   | { readonly type: 'raw'; readonly chunk: unknown };
 
+type AiStreamStatus = 'complete' | 'incomplete';
+
 /** Names the chat-completions schema in {@link AiResult.provider}, for callers that read `raw`. */
 const PROVIDER_CHAT = 'openai';
 
@@ -535,8 +537,9 @@ async function readSse(response: Response, onData: (parsed: unknown) => void): P
         let parsed: unknown;
         try {
           parsed = JSON.parse(data);
-        } catch (e) {
-          getLogger().error('Error parsing SSE data:', { error: e });
+        } catch {
+          // JSON parser errors can quote part of the provider payload.
+          getLogger().error('Could not parse AI streaming frame');
           continue;
         }
         onData(parsed);
@@ -559,33 +562,35 @@ async function readSse(response: Response, onData: (parsed: unknown) => void): P
  * @param context - The request and its credentials
  * @param onEvent - Called for each event, in the order the provider produces them
  * @param signal - Cancellation signal from the request receiving the response
+ * @returns Whether the provider reported that it stopped before completing the response
  */
 export async function streamOpenAi(
   context: AiContext,
   onEvent: (event: AiStreamEvent) => void,
   signal?: AbortSignal
-): Promise<void> {
+): Promise<AiStreamStatus> {
   const api = selectApi(context);
   const response = await postRequest(context, api, true, signal);
   await throwIfNotOk(response);
-  if (api === 'responses') {
-    await streamResponses(response, onEvent);
-  } else {
-    await streamChat(response, onEvent);
-  }
+  return api === 'responses' ? streamResponses(response, onEvent) : streamChat(response, onEvent);
 }
 
 /**
  * Normalizes a chat-completions SSE stream, where every chunk is a `choices[0].delta`.
  * @param response - The provider's streaming response
  * @param onEvent - Called for each event, in the order the provider produces them
+ * @returns The completion status reported by the provider
  */
-async function streamChat(response: Response, onEvent: (event: AiStreamEvent) => void): Promise<void> {
+async function streamChat(response: Response, onEvent: (event: AiStreamEvent) => void): Promise<AiStreamStatus> {
   const toolCalls: StreamedToolCall[] = [];
+  let status: AiStreamStatus = 'complete';
 
   await readSse(response, (parsed) => {
     const choice = isObject(parsed) && Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
     const delta = isObject(choice) && isObject(choice.delta) ? choice.delta : undefined;
+    if (isObject(choice) && (choice.finish_reason === 'length' || choice.finish_reason === 'content_filter')) {
+      status = 'incomplete';
+    }
 
     if (Array.isArray(delta?.tool_calls)) {
       accumulateToolCallDeltas(toolCalls, delta.tool_calls);
@@ -604,6 +609,7 @@ async function streamChat(response: Response, onEvent: (event: AiStreamEvent) =>
   if (toolCalls.length > 0) {
     onEvent({ type: 'tool_calls', toolCalls: toAiToolCalls(toolCalls) });
   }
+  return status;
 }
 
 /**
@@ -616,9 +622,11 @@ async function streamChat(response: Response, onEvent: (event: AiStreamEvent) =>
  * `response.completed` with usage — reaches the caller only as `raw`.
  * @param response - The provider's streaming response
  * @param onEvent - Called for each event, in the order the provider produces them
+ * @returns The completion status reported by the provider
  */
-async function streamResponses(response: Response, onEvent: (event: AiStreamEvent) => void): Promise<void> {
+async function streamResponses(response: Response, onEvent: (event: AiStreamEvent) => void): Promise<AiStreamStatus> {
   const toolCalls: AiToolCall[] = [];
+  let status: AiStreamStatus = 'complete';
 
   await readSse(response, (parsed) => {
     if (!isObject(parsed)) {
@@ -629,6 +637,10 @@ async function streamResponses(response: Response, onEvent: (event: AiStreamEven
       const detail = isObject(parsed.response) && isObject(parsed.response.error) ? parsed.response.error : parsed;
       const message = isObject(detail) && typeof detail.message === 'string' ? detail.message : 'Unknown error';
       throw new Error(`OpenAI API error: ${message}`);
+    }
+
+    if (parsed.type === 'response.incomplete') {
+      status = 'incomplete';
     }
 
     if (parsed.type === 'response.output_text.delta' && typeof parsed.delta === 'string' && parsed.delta !== '') {
@@ -645,4 +657,5 @@ async function streamResponses(response: Response, onEvent: (event: AiStreamEven
   if (toolCalls.length > 0) {
     onEvent({ type: 'tool_calls', toolCalls });
   }
+  return status;
 }

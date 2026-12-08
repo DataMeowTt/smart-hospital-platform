@@ -1,0 +1,31 @@
+groups:
+  - name: smart-hospital-availability
+    rules:
+      - alert: SmartHospitalEndpointDown
+        expr: smart_hospital_probe_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Smart Hospital endpoint {{ $labels.service }} cannot be reached'
+          description: 'Check the configured endpoint and its application service.'
+      - alert: SmartHospitalDependencyNotReady
+        expr: |
+          (smart_hospital_dependency_ready == 0)
+          and on (job, instance) (smart_hospital_probe_up{service="api"} == 1)
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Medplum reports {{ $labels.dependency }} is not ready'
+          description: 'Check the dependency process and Medplum connection configuration.'
+      - alert: SmartHospitalProbeUnavailable
+        expr: |
+          (up{job="smart-hospital-probe"} == 0)
+          or absent(up{job="smart-hospital-probe"})
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Prometheus cannot scrape the Smart Hospital probe'
+          description: 'Check the probe service and its internal network.'

@@ -1,0 +1,51 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 128
+    spike_limit_mib: 32
+  filter/observability:
+    error_mode: propagate
+    metric_conditions:
+      - >-
+        metric.name != "http.server.request.duration" and
+        metric.name != "medplum.ai.stream.requests" and
+        metric.name != "medplum.ai.stream.first_content" and
+        metric.name != "medplum.db.healthcheckRTT" and
+        metric.name != "medplum.redis.healthcheckRTT"
+  transform/observability:
+    error_mode: propagate
+    metric_statements:
+      - context: resource
+        statements:
+          - keep_keys(resource.attributes, ["service.name", "service.namespace", "service.instance.id", "service.version"])
+      - context: datapoint
+        statements:
+          - >-
+            keep_keys(datapoint.attributes, [
+              "http.request.method", "http.response.status_code", "http.method", "http.status_code",
+              "outcome", "dbInstanceType", "redisInstanceType"
+            ])
+      - context: exemplar
+        statements:
+          - keep_keys(exemplar.filtered_attributes, [])
+  delta_to_cumulative:
+    max_stale: 10m
+    max_streams: 512
+  batch: {}
+
+exporters:
+  otlp_http/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/observability, transform/observability, delta_to_cumulative, batch]
+      exporters: [otlp_http/prometheus]

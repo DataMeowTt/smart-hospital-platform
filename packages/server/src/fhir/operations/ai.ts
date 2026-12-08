@@ -1,6 +1,14 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { allOk, badRequest, forbidden, isOk, normalizeErrorString, OperationOutcomeError } from '@medplum/core';
+import {
+  allOk,
+  badRequest,
+  forbidden,
+  isObject,
+  isOk,
+  normalizeErrorString,
+  OperationOutcomeError,
+} from '@medplum/core';
 import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { OperationDefinitionParameter, ParametersParameter } from '@medplum/fhirtypes';
 import type { Response as ExpressResponse, Request } from 'express';
@@ -8,6 +16,7 @@ import type { AiApi, AiContext, AiResult } from '../../ai/openai';
 import { callOpenAi, streamOpenAi } from '../../ai/openai';
 import { getAuthenticatedContext } from '../../context';
 import { getLogger } from '../../logger';
+import { incrementCounter, recordHistogramValue } from '../../otel/otel';
 import { sendOutcome } from '../outcomes';
 import { sendFhirResponse } from '../response';
 import { makeOperationDefinition } from './definitions';
@@ -228,19 +237,29 @@ export async function aiOperation(
  * @param res - Express response to write SSE data to
  */
 async function streamToClient(context: AiContext, res: ExpressResponse): Promise<void> {
+  const start = performance.now();
+  let firstContentSeconds: number | undefined;
+  let hasValidToolCall = false;
+  let outcome: 'success' | 'rate_limited' | 'error' | 'cancelled' = 'success';
   const abort = new AbortController();
   const disconnect = (): void => abort.abort();
   res.once('close', disconnect);
   try {
-    await streamOpenAi(
+    const status = await streamOpenAi(
       context,
       (event) => {
         let frame: Record<string, unknown>;
         switch (event.type) {
           case 'content':
+            if (firstContentSeconds === undefined && event.text.trim() !== '') {
+              firstContentSeconds = (performance.now() - start) / 1000;
+            }
             frame = { content: event.text };
             break;
           case 'tool_calls':
+            hasValidToolCall = event.toolCalls.some(
+              ({ function: call }) => !!call.name?.trim() && isObject(call.arguments) && !Array.isArray(call.arguments)
+            );
             frame = { tool_calls: event.toolCalls };
             break;
           case 'raw':
@@ -252,13 +271,25 @@ async function streamToClient(context: AiContext, res: ExpressResponse): Promise
       },
       abort.signal
     );
+    if (status === 'incomplete' || (firstContentSeconds === undefined && !hasValidToolCall)) {
+      outcome = 'error';
+    }
   } catch (error) {
     if (!abort.signal.aborted) {
-      getLogger().error('AI streaming failed', { error });
+      outcome = error instanceof Error && 'statusCode' in error && error.statusCode === 429 ? 'rate_limited' : 'error';
+      // Provider error messages can include user input or credentials.
+      getLogger().error('AI streaming failed', { outcome });
       res.write(`data: ${JSON.stringify({ error: normalizeErrorString(error) })}\n\n`);
     }
   } finally {
     res.removeListener('close', disconnect);
+    if (abort.signal.aborted) {
+      outcome = 'cancelled';
+    }
+    incrementCounter('medplum.ai.stream.requests', { attributes: { outcome } });
+    if (outcome === 'success' && firstContentSeconds !== undefined) {
+      recordHistogramValue('medplum.ai.stream.first_content', firstContentSeconds, { options: { unit: 's' } });
+    }
   }
   if (!abort.signal.aborted) {
     res.write('data: [DONE]\n\n');

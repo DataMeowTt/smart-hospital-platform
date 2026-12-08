@@ -1,14 +1,8 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Box, Text } from '@mantine/core';
+import { Box, Stack, Text } from '@mantine/core';
 import type { Patient, Reference, Resource } from '@medplum/fhirtypes';
-import {
-  createPharmaciesSection,
-  getDefaultSections,
-  PatientSummary,
-  ResourceTable,
-  useResource,
-} from '@medplum/react';
+import { createPharmaciesSection, getDefaultSections, PatientSummary, ResourceTable, useResource } from '@medplum/react';
 import type { JSX } from 'react';
 import { usePatientActionsMenu } from '../../pages/patient/usePatientActionsMenu';
 import { EncounterChart } from '../encounter/EncounterChart';
@@ -16,6 +10,7 @@ import { LabOrderDetails } from '../labs/LabOrderDetails';
 import { LabResultDetails } from '../labs/LabResultDetails';
 import { usePharmacyDialog } from '../pharmacy/usePharmacyDialog';
 import { TaskDetailPanel } from '../tasks/TaskDetailPanel';
+import { SimulatedOrderReview } from './SimulatedOrderReview';
 
 interface ResourcePanelProps<T extends Resource = Resource> {
   resource: Reference<T> | T;
@@ -56,7 +51,12 @@ export function ResourcePanel<T extends Resource = Resource>(props: ResourcePane
       case 'DiagnosticReport':
         return <LabResultDetails result={displayResource} />;
       case 'ServiceRequest':
-        return <LabOrderDetails order={displayResource} />;
+        return (
+          <Stack>
+            <LabOrderDetails order={displayResource} />
+            <SimulatedOrderReview key={displayResource.id} order={displayResource} />
+          </Stack>
+        );
       case 'Encounter':
         return <EncounterChart encounter={displayResource} />;
       default:

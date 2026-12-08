@@ -5,6 +5,7 @@ import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { Appointment } from '@medplum/fhirtypes';
 import { getAuthenticatedContext } from '../../context';
 import { withPath } from '../../util/withpath';
+import type { Repository } from '../repo';
 import { makeOperationDefinition } from './definitions';
 import { buildOutputParameters, parseInputParameters } from './utils/parameters';
 import { createProposedAppointment } from './utils/scheduling';
@@ -38,14 +39,13 @@ type BookParameters = {
 export async function appointmentBookHandler(req: FhirRequest): Promise<FhirResponse> {
   const ctx = getAuthenticatedContext();
   const params = parseInputParameters<BookParameters>(bookOperation, req);
-  const bundle = await createProposedAppointment(
-    ctx.repo,
-    withPath(params.appointment, 'Parameters.appointment'),
-    (appointment) => {
-      // Create appointment with "booked" status
-      appointment.status = 'booked';
-    }
-  );
+  const bundle = await bookAppointment(ctx.repo, params.appointment);
 
   return [created, buildOutputParameters(bookOperation, bundle)];
+}
+
+export function bookAppointment(repo: Repository, proposal: Appointment): ReturnType<typeof createProposedAppointment> {
+  return createProposedAppointment(repo, withPath(proposal, 'Parameters.appointment'), (appointment) => {
+    appointment.status = 'booked';
+  });
 }

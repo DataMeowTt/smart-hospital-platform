@@ -31,10 +31,16 @@ import { sendOutcome } from '../fhir/outcomes';
 import type { SystemRepository } from '../fhir/repo';
 import { getGlobalSystemRepo } from '../fhir/repo';
 import { rewriteAttachments, RewriteMode } from '../fhir/rewrite';
+import { parseSmartScopes } from '../fhir/smart';
 import { getLogger } from '../logger';
 import { getClientApplication, getMembershipsForLogin } from '../oauth/utils';
 
 export type MfaMethod = 'totp' | 'email';
+
+/** Returns whether a login is limited by SMART resource scopes. */
+export function hasSmartResourceScopes(login: Login): boolean {
+  return parseSmartScopes(login.scope).length > 0;
+}
 
 /** App name used in MFA emails for projects that have not been white-labeled. */
 const DEFAULT_APP_NAME = 'Medplum';

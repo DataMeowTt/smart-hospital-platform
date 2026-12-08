@@ -23,6 +23,7 @@ import type { Interval } from '../../util/date';
 import { addMinutes, earliest, latest } from '../../util/date';
 import type { WithPath } from '../../util/withpath';
 import { copyPaths, getPath, withPath, withPaths } from '../../util/withpath';
+import type { Repository } from '../repo';
 import { makeOperationDefinition } from './definitions';
 import { bufferTimeConflicts, findAlignedSlotTimes, overlappingIntervals } from './utils/find';
 import { buildOutputParameters, parseInputParameters } from './utils/parameters';
@@ -64,17 +65,17 @@ type AppointmentFindParameters = {
 };
 
 // Internal implementation of $find logic
-async function handler(params: {
-  schedules: WithPath<Reference<Schedule> & { reference: string }>[];
-  healthcareService: Reference<HealthcareService> & { reference: string };
-  ignoreAppointment?: WithPath<Reference<Appointment> & { reference: string }>;
-  start: string;
-  end: string;
-  _count?: number;
-}): Promise<Appointment[]> {
-  const ctx = getAuthenticatedContext();
-
-  const pageSize = params._count ?? DEFAULT_SEARCH_COUNT;
+export async function findAvailableAppointments(
+  repo: Repository,
+  params: {
+    schedules: WithPath<Reference<Schedule> & { reference: string }>[];
+    healthcareService: Reference<HealthcareService> & { reference: string };
+    ignoreAppointment?: WithPath<Reference<Appointment> & { reference: string }>;
+    searchRange: Interval;
+    pageSize?: number;
+  }
+): Promise<Appointment[]> {
+  const pageSize = params.pageSize ?? DEFAULT_SEARCH_COUNT;
   if (pageSize < 1) {
     throw new OperationOutcomeError(badRequest('Invalid _count, minimum required is 1'));
   }
@@ -82,7 +83,7 @@ async function handler(params: {
     throw new OperationOutcomeError(badRequest(`Invalid _count, maximum allowed is ${DEFAULT_MAX_SEARCH_COUNT}`));
   }
 
-  const requestedRange = { start: new Date(params.start), end: new Date(params.end) };
+  const requestedRange = params.searchRange;
   if (requestedRange.start >= requestedRange.end) {
     throw new OperationOutcomeError(badRequest('Invalid search time range'));
   }
@@ -95,16 +96,16 @@ async function handler(params: {
 
   const ignoreAppointment = params.ignoreAppointment;
   const [schedules, allExistingSlots, healthcareService, ignoredAppointment] = await Promise.all([
-    ctx.repo.readReferences(params.schedules).then((schedules) => copyPaths(params.schedules, schedules)),
-    slotsOverlappingInterval(ctx.repo, params.schedules, requestedRange),
-    ctx.repo.readReference<HealthcareService>(params.healthcareService).catch((err) => {
+    repo.readReferences(params.schedules).then((schedules) => copyPaths(params.schedules, schedules)),
+    slotsOverlappingInterval(repo, params.schedules, requestedRange),
+    repo.readReference<HealthcareService>(params.healthcareService).catch((err) => {
       if (err instanceof OperationOutcomeError && isNotFound(err.outcome)) {
         throw new OperationOutcomeError(badRequest('HealthcareService not found'));
       }
       throw err;
     }),
     ignoreAppointment
-      ? ctx.repo.readReference<Appointment>(ignoreAppointment).catch((err) => {
+      ? repo.readReference<Appointment>(ignoreAppointment).catch((err) => {
           if (err instanceof OperationOutcomeError && isNotFound(err.outcome)) {
             throw new OperationOutcomeError(badRequest('Appointment not found', getPath(ignoreAppointment)));
           }
@@ -121,7 +122,7 @@ async function handler(params: {
   const existingSlots = allExistingSlots.filter((slot) => !ignoredSlotIds.has(slot.id));
 
   const parameterGroup = await getSchedulingParametersGroup(
-    ctx.repo,
+    repo,
     schedules,
     withPath(healthcareService, 'Parameters.service-type-reference')
   );
@@ -308,10 +309,9 @@ export async function appointmentFindHandler(req: FhirRequest): Promise<FhirResp
     ignoreAppointment = withPath(ref, 'Parameters.ignore-appointment');
   }
 
-  const appointments = await handler({
-    start,
-    end,
-    _count,
+  const appointments = await findAvailableAppointments(getAuthenticatedContext().repo, {
+    searchRange: { start: new Date(start), end: new Date(end) },
+    pageSize: _count,
     healthcareService: { reference: params['service-type-reference'] },
     schedules: withPaths(scheduleRefs, 'Parameters.schedule'),
     ignoreAppointment,

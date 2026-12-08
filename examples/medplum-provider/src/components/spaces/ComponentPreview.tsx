@@ -1,120 +1,94 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import * as Mantine from '@mantine/core';
-import { Alert, Box, Code, ScrollArea, Stack, Tabs } from '@mantine/core';
-import type { JSX, ReactNode } from 'react';
-import { Component, useState } from 'react';
-import { LiveError, LivePreview, LiveProvider } from 'react-live';
-import * as Recharts from 'recharts';
+import { Code, Stack, Text } from '@mantine/core';
+import { formatDateTime } from '@medplum/core';
+import type { JSX } from 'react';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { GeneratedComponent } from '../../types/spaces';
+import { isSpacesChart } from '../../utils/spaceChart';
 import { ResourceBox } from './ResourceBox';
 
-interface ErrorBoundaryState {
-  hasError: boolean;
-}
-
-class ComponentErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false };
-
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
-  }
-
-  render(): ReactNode {
-    if (this.state.hasError) {
-      return <Alert color="red">Component failed to render</Alert>;
-    }
-    return this.props.children;
-  }
-}
-
-interface ComponentPreviewProps {
-  code: string;
-  resources?: string[];
+interface ComponentPreviewProps extends GeneratedComponent {
   onResourceClick?: (ref: string) => void;
 }
 
-/**
- * Everything generated code may reference. Recharts and Mantine both export `Text` and `Tooltip`.
- * Mantine wins for `Text`, since prose is far more common than SVG text. Recharts wins for
- * `Tooltip`: a chart tooltip is what generated code means by it, and Mantine's throws when it
- * has no child element. Mantine's version stays reachable as `MantineTooltip`.
- */
-const scope = {
-  ...Recharts,
-  ...Mantine,
-  Tooltip: Recharts.Tooltip,
-  ChartTooltip: Recharts.Tooltip,
-  MantineTooltip: Mantine.Tooltip,
-};
+const tickDate = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-function transformCode(code: string): string {
-  // Remove import statements
-  let transformed = code.replace(/^import\s+.*?;?\s*$/gm, '');
-
-  // Remove export statements but keep the component definition
-  transformed = transformed.replace(/^export\s+default\s+/gm, '');
-  transformed = transformed.replace(/^export\s+/gm, '');
-
-  // Find the component name (assumes format like "function ComponentName" or "const ComponentName")
-  const funcMatch = transformed.match(/function\s+(\w+)/);
-  const constMatch = transformed.match(/const\s+(\w+)\s*=\s*(?:\([^)]*\)|[^=]*)\s*=>/);
-
-  let componentName = '';
-  if (funcMatch) {
-    componentName = funcMatch[1];
-  } else if (constMatch) {
-    componentName = constMatch[1];
-  }
-
-  // Add render call at the end if we found a component
-  if (componentName) {
-    transformed = `${transformed.trim()}\nrender(<${componentName} />)`;
-  }
-
-  return transformed;
-}
-
-export function ComponentPreview({ code, resources, onResourceClick }: ComponentPreviewProps): JSX.Element {
-  const [activeTab, setActiveTab] = useState<string | null>('preview');
-
-  const transformedCode = transformCode(code);
-
+export function ComponentPreview({ code, chart, resources, onResourceClick }: ComponentPreviewProps): JSX.Element {
   return (
-    <Tabs value={activeTab} onChange={setActiveTab}>
-      <Tabs.List>
-        <Tabs.Tab value="preview">Preview</Tabs.Tab>
-        <Tabs.Tab value="code">Code</Tabs.Tab>
-        {resources && resources.length > 0 && <Tabs.Tab value="resources">Resources</Tabs.Tab>}
-      </Tabs.List>
-
-      <Tabs.Panel value="preview" pt="md">
-        <LiveProvider code={transformedCode} scope={scope} noInline>
-          <Box p="md">
-            <LiveError />
-            <ComponentErrorBoundary>
-              <LivePreview />
-            </ComponentErrorBoundary>
-          </Box>
-        </LiveProvider>
-      </Tabs.Panel>
-
-      <Tabs.Panel value="code" pt="md">
-        <ScrollArea>
-          <Code block style={{ whiteSpace: 'pre-wrap' }}>
-            {code}
-          </Code>
-        </ScrollArea>
-      </Tabs.Panel>
-
-      {resources && resources.length > 0 && (
-        <Tabs.Panel value="resources" pt="md">
-          <Stack gap="xs">
-            {resources.map((ref) => (
-              <ResourceBox key={ref} resourceReference={ref} onClick={onResourceClick ?? (() => undefined)} />
-            ))}
-          </Stack>
-        </Tabs.Panel>
+    <Stack gap="md">
+      {isSpacesChart(chart) && (
+        <>
+          <Text fw={600}>{chart.title}</Text>
+          {chart.partial && (
+            <Text size="sm" c="dimmed">
+              Chart shows a subset of matching data.
+            </Text>
+          )}
+          {chart.series.map((series, index) => {
+            const isTrend = chart.kind === 'line';
+            const showAge = chart.xAxis === 'age';
+            const Chart = isTrend ? LineChart : BarChart;
+            const data = series.points.map(({ label, value, age }) => {
+              const time = showAge ? age : Date.parse(label);
+              return { label, value, ...(isTrend && { time }) };
+            });
+            return (
+              <Stack key={index} gap="xs">
+                <Text size="sm">
+                  {series.label}
+                  {series.unit ? ` (${series.unit})` : ''}
+                </Text>
+                <ResponsiveContainer width="100%" height={220}>
+                  <Chart data={data}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    {isTrend ? (
+                      <XAxis
+                        dataKey="time"
+                        type="number"
+                        scale={showAge ? 'linear' : 'time'}
+                        domain={['dataMin', 'dataMax']}
+                        fontSize={11}
+                        tickFormatter={(time: number) =>
+                          showAge
+                            ? `${time.toLocaleString(undefined, { maximumFractionDigits: 1 })} tháng`
+                            : tickDate.format(time)
+                        }
+                      />
+                    ) : (
+                      <XAxis dataKey="label" fontSize={11} />
+                    )}
+                    <YAxis fontSize={11} width={56} />
+                    <Tooltip
+                      labelFormatter={(label) => {
+                        if (typeof label !== 'number') {
+                          return label;
+                        }
+                        return showAge
+                          ? `${label.toLocaleString(undefined, { maximumFractionDigits: 2 })} tháng`
+                          : formatDateTime(new Date(label).toISOString());
+                      }}
+                    />
+                    {isTrend ? (
+                      <Line dataKey="value" name={series.unit || 'Value'} stroke="#1971c2" />
+                    ) : (
+                      <Bar dataKey="value" name={series.label} fill="#1971c2" />
+                    )}
+                  </Chart>
+                </ResponsiveContainer>
+              </Stack>
+            );
+          })}
+        </>
       )}
-    </Tabs>
+      {code && (
+        <Code block style={{ whiteSpace: 'pre-wrap' }}>
+          {code}
+        </Code>
+      )}
+      {resources?.map((ref) => (
+        <ResourceBox key={ref} resourceReference={ref} onClick={onResourceClick ?? (() => undefined)} />
+      ))}
+    </Stack>
   );
 }

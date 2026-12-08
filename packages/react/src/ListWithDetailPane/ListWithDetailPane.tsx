@@ -35,6 +35,7 @@ export interface ListWithDetailPaneDetailContext {
  * @param emptyList - Shown when the list is empty. Default: dimmed "No items found".
  * @param skeleton - Shown while loading. Default: built-in skeleton rows.
  * @param listWidth - Sidebar width in pixels. Default 350.
+ * @param listVisible - Whether the sidebar is shown. Default true.
  * @param headerActions - Right-aligned slot in the sidebar header row: action buttons, filter popovers.
  * @param selected - The resolved selected item, or undefined when nothing is selected.
  * @param renderDetail - Renders the detail pane for the selected item.
@@ -57,6 +58,7 @@ export interface ListWithDetailPanePropsBase<T extends { id?: string } = Resourc
   readonly emptyList?: ReactNode;
   readonly skeleton?: ReactNode;
   readonly listWidth?: number;
+  readonly listVisible?: boolean;
   readonly headerActions?: ReactNode;
   readonly selected: T | undefined;
   readonly renderDetail: (selected: T, ctx: ListWithDetailPaneDetailContext) => ReactNode;
@@ -120,6 +122,7 @@ export function ListWithDetailPane<T extends { id?: string } = Resource>(
     emptyList,
     skeleton,
     listWidth = DEFAULT_LIST_WIDTH,
+    listVisible = true,
     headerText,
     tabs,
     activeTab,
@@ -178,7 +181,14 @@ export function ListWithDetailPane<T extends { id?: string } = Resource>(
 
   return (
     <Flex direction="row" h="100%" w="100%" className={classes.container}>
-      <Flex direction="column" w={listWidth} h="100%" className={classes.shell}>
+      <Flex
+        direction="column"
+        w={listWidth}
+        h="100%"
+        display={listVisible ? undefined : 'none'}
+        aria-hidden={!listVisible || undefined}
+        className={classes.shell}
+      >
         {(tabs || headerActions || headerText) && (
           <>
             <Flex h={HEADER_HEIGHT} align="center" justify="space-between" p="md">

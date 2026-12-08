@@ -4,7 +4,13 @@ import type { Communication } from '@medplum/fhirtypes';
 import { MockClient } from '@medplum/mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Message } from '../types/spaces';
-import { createConversationTopic, loadConversationMessages, loadRecentTopics, saveMessage } from './spacePersistence';
+import {
+  createConversationTopic,
+  loadConversationMessages,
+  loadRecentTopics,
+  saveMessage,
+  touchConversationTopic,
+} from './spacePersistence';
 
 describe('spacePersistence', () => {
   let medplum: MockClient;
@@ -82,7 +88,7 @@ describe('spacePersistence', () => {
         resources: ['Patient/123'],
       };
 
-      const result = await saveMessage(medplum, 'topic-1', message, 1);
+      const result = await saveMessage(medplum, 'topic-1', message);
 
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -107,7 +113,6 @@ describe('spacePersistence', () => {
                 tool_calls: [{ id: 'call-1', type: 'function' }],
                 tool_call_id: 'call-1',
                 resources: ['Patient/123'],
-                sequenceNumber: 1,
               }),
             },
           ],
@@ -128,7 +133,7 @@ describe('spacePersistence', () => {
         content: 'Response',
       };
 
-      const result = await saveMessage(medplum, 'topic-2', message, 2);
+      const result = await saveMessage(medplum, 'topic-2', message);
 
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -140,7 +145,6 @@ describe('spacePersistence', () => {
                 tool_calls: undefined,
                 tool_call_id: undefined,
                 resources: undefined,
-                sequenceNumber: 2,
               }),
             },
           ],
@@ -162,14 +166,30 @@ describe('spacePersistence', () => {
         tool_call_id: 'call-1',
       };
 
-      await saveMessage(medplum, 'topic-3', message, 3);
+      await saveMessage(medplum, 'topic-3', message);
 
       const call = createSpy.mock.calls[0][0] as Communication;
       const payload = JSON.parse(call.payload?.[0]?.contentString ?? '{}');
       expect(payload.content).toBeNull();
       expect(payload.role).toBe('tool');
       expect(payload.tool_call_id).toBe('call-1');
-      expect(payload.sequenceNumber).toBe(3);
+    });
+  });
+
+  describe('touchConversationTopic', () => {
+    test('patches the topic sent time so meta.lastUpdated is bumped', async () => {
+      const patchSpy = vi.spyOn(medplum, 'patchResource').mockResolvedValue({
+        resourceType: 'Communication',
+        id: 'topic-1',
+        status: 'in-progress',
+      } as any);
+
+      const result = await touchConversationTopic(medplum, 'topic-1');
+
+      expect(patchSpy).toHaveBeenCalledWith('Communication', 'topic-1', [
+        { op: 'add', path: '/sent', value: expect.any(String) },
+      ]);
+      expect(result.id).toBe('topic-1');
     });
   });
 
@@ -179,13 +199,13 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'user',
                 content: 'Hello',
-                sequenceNumber: 1,
               }),
             },
           ],
@@ -193,13 +213,13 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-2',
+          meta: { lastUpdated: '2026-01-01T00:00:02.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'assistant',
                 content: 'Hi there',
-                sequenceNumber: 2,
               }),
             },
           ],
@@ -212,17 +232,19 @@ describe('spacePersistence', () => {
 
       expect(medplum.searchResources).toHaveBeenCalledWith('Communication', {
         'part-of': 'Communication/topic-1',
-        _sort: '_lastUpdated',
+        _sort: '-_lastUpdated',
         _count: '100',
       });
       expect(messages).toEqual([
         {
           role: 'user',
           content: 'Hello',
+          communicationId: 'comm-1',
         },
         {
           role: 'assistant',
           content: 'Hi there',
+          communicationId: 'comm-2',
         },
       ]);
     });
@@ -231,7 +253,15 @@ describe('spacePersistence', () => {
       const mockCommunications: (Communication & { id: string })[] = [
         {
           resourceType: 'Communication',
+          id: 'comm-0',
+          meta: { lastUpdated: '2026-01-01T00:00:00.000Z' },
+          status: 'completed',
+          payload: [{ contentString: JSON.stringify({ role: 'user', content: 'Help' }) }],
+        },
+        {
+          resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
@@ -240,7 +270,6 @@ describe('spacePersistence', () => {
                 content: 'I can help',
                 tool_calls: [{ id: 'call-1', type: 'function' }],
                 resources: ['Patient/123'],
-                sequenceNumber: 1,
               }),
             },
           ],
@@ -248,6 +277,7 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-2',
+          meta: { lastUpdated: '2026-01-01T00:00:02.000Z' },
           status: 'completed',
           payload: [
             {
@@ -255,7 +285,6 @@ describe('spacePersistence', () => {
                 role: 'tool',
                 content: '{"result": "success"}',
                 tool_call_id: 'call-1',
-                sequenceNumber: 2,
               }),
             },
           ],
@@ -266,28 +295,28 @@ describe('spacePersistence', () => {
 
       const messages = await loadConversationMessages(medplum, 'topic-1');
 
-      expect(messages).toHaveLength(2);
-      expect(messages[0]).toEqual({
+      expect(messages).toHaveLength(3);
+      expect(messages[1]).toEqual({
         role: 'assistant',
         content: 'I can help',
         tool_calls: [{ id: 'call-1', type: 'function' }],
-        tool_call_id: undefined,
         resources: ['Patient/123'],
+        communicationId: 'comm-1',
       });
-      expect(messages[1]).toEqual({
+      expect(messages[2]).toEqual({
         role: 'tool',
         content: '{"result": "success"}',
         tool_call_id: 'call-1',
-        tool_calls: undefined,
-        resources: undefined,
+        communicationId: 'comm-2',
       });
     });
 
-    test('handles messages without sequenceNumber', async () => {
+    test('loads a message with no optional fields', async () => {
       const mockCommunications: (Communication & { id: string })[] = [
         {
           resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
@@ -308,6 +337,7 @@ describe('spacePersistence', () => {
         {
           role: 'user',
           content: 'Test',
+          communicationId: 'comm-1',
         },
       ]);
     });
@@ -317,13 +347,13 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'user',
                 content: 'Hello',
-                sequenceNumber: 1,
               }),
             },
           ],
@@ -331,12 +361,14 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-2',
+          meta: { lastUpdated: '2026-01-01T00:00:02.000Z' },
           status: 'completed',
           // No payload
         },
         {
           resourceType: 'Communication',
           id: 'comm-3',
+          meta: { lastUpdated: '2026-01-01T00:00:03.000Z' },
           status: 'completed',
           payload: [], // Empty payload
         },
@@ -350,6 +382,7 @@ describe('spacePersistence', () => {
         {
           role: 'user',
           content: 'Hello',
+          communicationId: 'comm-1',
         },
       ]);
     });
@@ -359,6 +392,7 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
@@ -378,6 +412,7 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
@@ -471,19 +506,19 @@ describe('spacePersistence', () => {
     });
   });
 
-  describe('loadConversationMessages - sorting and repair', () => {
-    test('sorts messages by sequenceNumber', async () => {
+  describe('loadConversationMessages - ordering', () => {
+    test('orders edited messages by sent time and older messages by last updated time', async () => {
       const mockCommunications: (Communication & { id: string })[] = [
         {
           resourceType: 'Communication',
           id: 'comm-3',
+          meta: { lastUpdated: '2026-01-01T00:00:03.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'assistant',
                 content: 'Third',
-                sequenceNumber: 3,
               }),
             },
           ],
@@ -491,13 +526,13 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'user',
                 content: 'First',
-                sequenceNumber: 1,
               }),
             },
           ],
@@ -505,13 +540,14 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-2',
+          sent: '2026-01-01T00:00:02.000Z',
+          meta: { lastUpdated: '2026-01-01T00:00:04.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'assistant',
                 content: 'Second',
-                sequenceNumber: 2,
               }),
             },
           ],
@@ -531,7 +567,15 @@ describe('spacePersistence', () => {
       const mockCommunications: (Communication & { id: string })[] = [
         {
           resourceType: 'Communication',
+          id: 'comm-0',
+          meta: { lastUpdated: '2026-01-01T00:00:00.000Z' },
+          status: 'completed',
+          payload: [{ contentString: JSON.stringify({ role: 'user', content: 'Go' }) }],
+        },
+        {
+          resourceType: 'Communication',
           id: 'comm-1',
+          meta: { lastUpdated: '2026-01-01T00:00:01.000Z' },
           status: 'completed',
           payload: [
             {
@@ -539,7 +583,6 @@ describe('spacePersistence', () => {
                 role: 'assistant',
                 content: null,
                 tool_calls: [{ id: 'call-1', function: { name: 'fhir_request' } }],
-                sequenceNumber: 1,
               }),
             },
           ],
@@ -547,6 +590,7 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-2',
+          meta: { lastUpdated: '2026-01-01T00:00:02.000Z' },
           status: 'completed',
           payload: [
             {
@@ -554,7 +598,6 @@ describe('spacePersistence', () => {
                 role: 'tool',
                 content: '{"result": "success"}',
                 tool_call_id: 'call-1',
-                sequenceNumber: 2,
               }),
             },
           ],
@@ -562,13 +605,13 @@ describe('spacePersistence', () => {
         {
           resourceType: 'Communication',
           id: 'comm-3',
+          meta: { lastUpdated: '2026-01-01T00:00:03.000Z' },
           status: 'completed',
           payload: [
             {
               contentString: JSON.stringify({
                 role: 'assistant',
                 content: 'Done',
-                sequenceNumber: 3,
               }),
             },
           ],
@@ -579,13 +622,13 @@ describe('spacePersistence', () => {
 
       const messages = await loadConversationMessages(medplum, 'topic-1');
 
-      // Should have exactly 3 messages - no duplicates added
-      expect(messages).toHaveLength(3);
-      expect(messages[0].role).toBe('assistant');
-      expect(messages[1].role).toBe('tool');
-      expect(messages[1].tool_call_id).toBe('call-1');
-      expect(messages[1].content).toBe('{"result": "success"}');
-      expect(messages[2].role).toBe('assistant');
+      // Should have exactly 4 messages - no duplicates added
+      expect(messages).toHaveLength(4);
+      expect(messages[1].role).toBe('assistant');
+      expect(messages[2].role).toBe('tool');
+      expect(messages[2].tool_call_id).toBe('call-1');
+      expect(messages[2].content).toBe('{"result": "success"}');
+      expect(messages[3].role).toBe('assistant');
     });
   });
 });

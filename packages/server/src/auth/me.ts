@@ -6,6 +6,7 @@ import type {
   Login,
   Project,
   ProjectMembership,
+  ProjectSetting,
   Reference,
   User,
   UserConfiguration,
@@ -16,8 +17,8 @@ import type { Request, Response } from 'express';
 import { getAuthenticatedContext } from '../context';
 import { getAccessPolicyForLogin } from '../fhir/accesspolicy';
 import type { SystemRepository } from '../fhir/repo';
-import { PRIMARY_DOCTOR_SETTING } from '../primarydoctor/rules';
 import { rewriteAttachments, RewriteMode } from '../fhir/rewrite';
+import { PRIMARY_DOCTOR_SETTING } from '../primarydoctor/rules';
 import { isMfaRequired } from './utils';
 
 interface UserSession {
@@ -81,6 +82,20 @@ export async function meHandler(req: Request, res: Response): Promise<void> {
     };
   }
 
+  const settings = project.setting?.flatMap((setting): ProjectSetting[] => {
+    const { name, valueString, valueBoolean } = setting;
+    if (name === PRIMARY_DOCTOR_SETTING) {
+      return [setting];
+    }
+    if (name === 'aiModels' && typeof valueString === 'string') {
+      return [{ name, valueString }];
+    }
+    if (name === 'spacesDirectAi' && typeof valueBoolean === 'boolean') {
+      return [{ name, valueBoolean }];
+    }
+    return [];
+  });
+
   const result = {
     user: user
       ? {
@@ -98,7 +113,7 @@ export async function meHandler(req: Request, res: Response): Promise<void> {
       description: project.description,
       strictMode: project.strictMode,
       superAdmin: project.superAdmin,
-      setting: project.setting?.filter((s) => s.name === PRIMARY_DOCTOR_SETTING),
+      setting: settings,
     },
     membership: {
       resourceType: 'ProjectMembership',

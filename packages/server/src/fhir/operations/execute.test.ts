@@ -29,7 +29,7 @@ import { getConfig, loadTestConfig } from '../../config/loader';
 import * as oathKeysModule from '../../oauth/keys';
 import { getLoginForAccessToken } from '../../oauth/utils';
 import { getBinaryStorage } from '../../storage/loader';
-import { createTestProject, waitForAsyncJob, withTestContext } from '../../test.setup';
+import { addTestUser, createTestProject, waitForAsyncJob, withTestContext } from '../../test.setup';
 import { getProjectSystemRepo } from '../repo';
 
 const botCodes = [
@@ -652,6 +652,35 @@ describe('Execute', () => {
     expect(res8).toHaveStatus(200);
     const profileToken = parseJWTPayload(res8.body.token);
     expect(profileToken.profile).toEqual(getReferenceString(profile));
+  });
+
+  test('does not run a Spaces bot under a SMART-scoped login', async () => {
+    const created = await request(app)
+      .post('/fhir/R4/Bot')
+      .set('Content-Type', ContentType.FHIR_JSON)
+      .set('Authorization', 'Bearer ' + accessToken1)
+      .send({
+        resourceType: 'Bot',
+        name: 'Spaces Translator',
+        runAsUser: true,
+        runtimeVersion: 'vmcontext',
+        identifier: [{ system: 'https://www.medplum.com/bots', value: 'ai-fhir-request-tools' }],
+      });
+    expect(created).toHaveStatus(201);
+    const executeUrl = `/fhir/R4/Bot/${created.body.id}/$execute`;
+    const deployed = await request(app)
+      .post(`/fhir/R4/Bot/${created.body.id}/$deploy`)
+      .set('Content-Type', ContentType.FHIR_JSON)
+      .set('Authorization', 'Bearer ' + accessToken1)
+      .send({ code: 'exports.handler = async () => ({ resourceType: "Parameters" });' });
+    expect(deployed).toHaveStatus(200);
+    const caller = await withTestContext(() => addTestUser(project1, { scope: 'openid user/Bot.rs' }));
+    const result = await request(app)
+      .post(executeUrl)
+      .set('Content-Type', ContentType.FHIR_JSON)
+      .set('Authorization', 'Bearer ' + caller.accessToken)
+      .send({ resourceType: 'Parameters' });
+    expect(result).toHaveStatus(403);
   });
 
   test('Propagates trace ID', async () => {

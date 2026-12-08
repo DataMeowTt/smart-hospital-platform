@@ -10,10 +10,11 @@ Chạy các lệnh từ thư mục gốc của repo. Cần Docker Compose, Node 
 cp deploy/observability/.env.demo.example deploy/observability/.env.demo
 ```
 
-Điền bốn mật khẩu riêng vào `.env.demo` bằng trình soạn thảo. File này được Git bỏ qua. Các cổng trên máy đều chỉ mở tới loopback, và project Compose `smart-hospital-observability` dùng volume riêng.
+File `local.env` chứa các cổng và thời gian lưu metrics mặc định. Điền bốn mật khẩu riêng vào `.env.demo`, file được Git bỏ qua. Compose đọc `local.env` trước và `.env.demo` sau. Các cổng trên máy chỉ mở tới loopback, và project Compose `smart-hospital-observability` dùng volume riêng.
 
 ```sh
 docker compose --project-directory . -p smart-hospital-observability \
+  --env-file deploy/observability/local.env \
   --env-file deploy/observability/.env.demo \
   -f deploy/observability/compose.demo.yaml \
   -f deploy/observability/compose.observability.yaml \
@@ -47,6 +48,7 @@ Thêm `compose.acceptance.yaml` khi chạy riêng bộ nghiệm thu. Override g�
 
 ```sh
 docker compose --project-directory . -p smart-hospital-observability \
+  --env-file deploy/observability/local.env \
   --env-file deploy/observability/.env.demo \
   -f deploy/observability/compose.demo.yaml \
   -f deploy/observability/compose.observability.yaml \
@@ -54,6 +56,7 @@ docker compose --project-directory . -p smart-hospital-observability \
   up -d --wait
 
 docker compose --project-directory . -p smart-hospital-observability \
+  --env-file deploy/observability/local.env \
   --env-file deploy/observability/.env.demo \
   -f deploy/observability/compose.demo.yaml \
   -f deploy/observability/compose.observability.yaml \

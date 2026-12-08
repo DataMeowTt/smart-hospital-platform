@@ -34,11 +34,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: 'localhost',
-    port: 3001,
+    port: 3002,
   },
   preview: {
     host: 'localhost',
-    port: 3001,
+    port: 3002,
   },
   resolve: {
     alias,

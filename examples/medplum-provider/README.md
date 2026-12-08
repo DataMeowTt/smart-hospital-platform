@@ -42,7 +42,7 @@ Then, run the app
 npm run dev
 ```
 
-This app should run on `http://localhost:3001/`
+This app should run on `http://localhost:3002/`
 
 By default, the app connects to the hosted Medplum service at `https://api.medplum.com/`.
 
@@ -77,7 +77,7 @@ Xem hướng dẫn [triển khai và nghiệm thu AI Spaces trên Docker Compose
    npm run dev --workspace medplum-provider
    ```
 
-4. Mở [Spaces local](http://localhost:3001/Spaces/Communication), đăng nhập project demo và chọn **GPT-6 Luna**. Ba bot và các bản ghi fixture giữ nguyên định danh khi cài lại. `--verify` gọi model thật bằng câu hỏi giả lập. `--activate` chọn chế độ ba bot cho project.
+4. Mở [Spaces local](http://localhost:3002/Spaces/Communication), đăng nhập project demo và chọn **GPT-6 Luna**. Ba bot và các bản ghi fixture giữ nguyên định danh khi cài lại. `--verify` gọi model thật bằng câu hỏi giả lập. `--activate` chọn chế độ ba bot cho project.
 
 Các kịch bản nghiệm thu:
 

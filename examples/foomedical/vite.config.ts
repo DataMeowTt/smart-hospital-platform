@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { copyFileSync, existsSync } from 'fs';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
+import { medplumAliases } from '../../aliases.mjs';
 
 if (!existsSync(path.join(import.meta.dirname, '.env'))) {
   copyFileSync(path.join(import.meta.dirname, '.env.defaults'), path.join(import.meta.dirname, '.env'));
@@ -14,7 +15,13 @@ export default defineConfig({
   envPrefix: ['MEDPLUM_', 'GOOGLE_', 'RECAPTCHA_'],
   plugins: [react()],
   server: {
-    port: 3000,
+    port: 3001,
+  },
+  preview: {
+    port: 3001,
+  },
+  resolve: {
+    alias: medplumAliases,
   },
   test: {
     environment: 'jsdom',

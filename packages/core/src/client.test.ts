@@ -417,6 +417,30 @@ describe('Client', () => {
     expect(client.isProjectAdmin()).toBe(false);
   });
 
+  test.each([
+    [401, unauthorized],
+    [500, serverError(new Error('Profile unavailable'))],
+  ] as const)('Leaves the loading state when restoring a saved login fails with HTTP %i', async (status, outcome) => {
+    window.localStorage.setItem(
+      'activeLogin',
+      JSON.stringify({
+        accessToken: createFakeJwt({ client_id: '123', login_id: '123' }),
+        project: { reference: 'Project/123' },
+        profile: { reference: 'Practitioner/123' },
+      })
+    );
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const client = new MedplumClient({ fetch: mockFetch(status, outcome), maxRetries: 0 });
+    try {
+      expect(client.isLoading()).toBe(true);
+      await expect(client.getProfileAsync()).rejects.toBeInstanceOf(OperationOutcomeError);
+      expect(client.isLoading()).toBe(false);
+      expect(client.getProfile()).toBeUndefined();
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
   test('Admin check', async () => {
     window.localStorage.setItem(
       'activeLogin',

@@ -1050,7 +1050,7 @@ export class MedplumClient extends TypedEventTarget<MedplumClientEventMap> {
   private accessTokenExpires?: number;
   private refreshToken?: string;
   private refreshPromise?: Promise<any>;
-  private profilePromise?: Promise<any>;
+  private profilePromise?: Promise<WithId<ProfileResource> | undefined>;
   private sessionDetails?: SessionDetails;
   private currentRateLimits?: string;
   private basicAuth?: string;
@@ -1271,6 +1271,7 @@ export class MedplumClient extends TypedEventTarget<MedplumClientEventMap> {
     this.accessToken = undefined;
     this.refreshToken = undefined;
     this.refreshPromise = undefined;
+    this.profilePromise = undefined;
     this.accessTokenExpires = undefined;
     this.sessionDetails = undefined;
     this.medplumServer = undefined;
@@ -3248,24 +3249,31 @@ export class MedplumClient extends TypedEventTarget<MedplumClientEventMap> {
       return undefined;
     }
 
-    this.profilePromise = new Promise((resolve, reject) => {
-      this.get('auth/me', { cache: 'no-cache' })
-        .then((result: SessionDetails) => {
+    const profilePromise: Promise<WithId<ProfileResource> | undefined> = this.get<SessionDetails>('auth/me', {
+      cache: 'no-cache',
+    })
+      .then((result) => {
+        if (this.profilePromise !== profilePromise) {
+          return this.sessionDetails?.profile;
+        }
+        const profileChanged = this.sessionDetails?.profile?.id !== result.profile.id;
+        this.sessionDetails = result;
+        this.syncStoredLoginProject();
+        if (profileChanged) {
+          this.dispatchEvent({ type: 'change' });
+        }
+        return result.profile;
+      })
+      .finally(() => {
+        if (this.profilePromise === profilePromise) {
           this.profilePromise = undefined;
-          const profileChanged = this.sessionDetails?.profile?.id !== result.profile.id;
-          this.sessionDetails = result;
-          this.syncStoredLoginProject();
-          if (profileChanged) {
-            this.dispatchEvent({ type: 'change' });
-          }
-          resolve(result.profile);
           this.dispatchEvent({ type: 'profileRefreshed' });
-        })
-        .catch(reject);
-    });
+        }
+      });
 
+    this.profilePromise = profilePromise;
     this.dispatchEvent({ type: 'profileRefreshing' });
-    return this.profilePromise;
+    return profilePromise;
   }
 
   /**

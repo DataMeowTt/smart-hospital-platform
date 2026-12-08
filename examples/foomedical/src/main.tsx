@@ -23,6 +23,7 @@ translateLibraryText(document.body);
 const medplum = new MedplumClient({
   onUnauthenticated: () => (window.location.href = '/'),
   baseUrl: import.meta.env.MEDPLUM_BASE_URL,
+  storagePrefix: import.meta.env.DEV ? 'foomedical:' : undefined,
 });
 
 const theme = createTheme({

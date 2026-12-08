@@ -17,6 +17,7 @@ import { App } from './App';
 const medplum = new MedplumClient({
   onUnauthenticated: () => (window.location.href = '/'),
   baseUrl: sessionStorage.getItem('medplum_base_url') || import.meta.env.MEDPLUM_BASE_URL || undefined,
+  storagePrefix: import.meta.env.DEV ? 'medplum-provider:' : undefined,
   cacheTime: 60000,
   autoBatchTime: 100,
 });

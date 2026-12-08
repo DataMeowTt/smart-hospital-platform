@@ -44,11 +44,11 @@ export function CreateVisit(props: CreateVisitProps): JSX.Element {
       day: 'numeric',
       year: 'numeric',
     };
-    const dateStr = startDate.toLocaleDateString('en-US', options);
+    const dateStr = startDate.toLocaleDateString('vi-VN', options);
 
-    const timeOptions: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric', hour12: true };
-    const startTimeStr = startDate.toLocaleTimeString('en-US', timeOptions);
-    const endTimeStr = endDate.toLocaleTimeString('en-US', timeOptions);
+    const timeOptions: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric', hour12: false };
+    const startTimeStr = startDate.toLocaleTimeString('vi-VN', timeOptions);
+    const endTimeStr = endDate.toLocaleTimeString('vi-VN', timeOptions);
 
     const formattedTime = `${startTimeStr} – ${endTimeStr}`;
     return [dateStr, formattedTime];

@@ -23,6 +23,7 @@ import { authenticateRequest } from '../oauth/middleware';
 import { ruleError } from '../primarydoctor/rules';
 import { addMinutes } from '../util/date';
 import { withPath } from '../util/withpath';
+import { createBookingTasks } from './tasks';
 
 const MAX_REASON_LENGTH = 1000;
 const MAX_PENDING = 3;
@@ -81,20 +82,30 @@ bookingRouter.post('/', async (req: Request, res: Response) => {
   };
 
   try {
-    const bundle = await createProposedAppointment(
-      systemRepo,
-      withPath(proposed, 'Appointment'),
-      (appointment, slots) => {
-        appointment.status = 'pending';
-        for (const slot of slots) {
-          slot.meta = { project: projectId };
-          if (slot.status === 'busy') {
-            slot.status = 'busy-tentative';
+    const appointment = await systemRepo.withTransaction(
+      async (txRepo) => {
+        // Cloned because the transaction may run again, and creating the appointment changes its input
+        const input = withPath(structuredClone(proposed), 'Appointment');
+        const bundle = await createProposedAppointment(txRepo, input, (appointment, slots) => {
+          appointment.status = 'pending';
+          for (const slot of slots) {
+            slot.meta = { project: projectId };
+            if (slot.status === 'busy') {
+              slot.status = 'busy-tentative';
+            }
           }
-        }
+        });
+        const created = bundle.entry?.[0]?.resource as WithId<Appointment>;
+        await createBookingTasks(txRepo, created);
+        return created;
+      },
+      {
+        serializable: true,
+        resourceTypes: ['Appointment', 'HealthcareService', 'Schedule', 'Slot', 'Task'],
+        source: 'booking',
       }
     );
-    res.status(201).json(bundle.entry?.[0]?.resource);
+    res.status(201).json(appointment);
   } catch (err) {
     if (normalizeOperationOutcome(err).issue[0]?.details?.text === 'Requested time slot is not available') {
       throw ruleError('Giờ này không còn trống. Vui lòng chọn giờ khác.');

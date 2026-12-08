@@ -11,8 +11,6 @@ Config | Cấu hình
 Super Config | Cấu hình hệ thống
 Super AsyncJob | Tác vụ nền hệ thống
 Super DB | Cơ sở dữ liệu
-Warning: logged in as | Cảnh báo: bạn đang đăng nhập với quyền
-Medplum Super Admin | Quản trị hệ thống Medplum
 Settings | Cài đặt
 Security | Bảo mật
 Batch Upload in Progress | Đang tải dữ liệu lên

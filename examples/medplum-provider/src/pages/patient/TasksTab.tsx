@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 import type { SearchRequest } from '@medplum/core';
-import { formatSearchQuery, getReferenceString, Operator } from '@medplum/core';
+import { formatSearchQuery, Operator } from '@medplum/core';
 import type { Task } from '@medplum/fhirtypes';
-import { Loading, useMedplumProfile } from '@medplum/react';
+import { Loading } from '@medplum/react';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -16,7 +16,6 @@ export function TasksTab(): JSX.Element {
   const { patientId, taskId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const profile = useMedplumProfile();
   const [parsedSearch, setParsedSearch] = useState<SearchRequest>();
   const patientRef = `Patient/${patientId}`;
 
@@ -69,43 +68,6 @@ export function TasksTab(): JSX.Element {
     navigate(`${basePath}${formatSearchQuery(search)}`)?.catch(console.error);
   };
 
-  const myTasksFilters = parsedSearch.filters?.filter((f) => f.code !== 'owner' && f.code !== 'patient') || [];
-  myTasksFilters.push({
-    code: 'patient',
-    operator: Operator.EQUALS,
-    value: patientRef,
-  });
-  if (profile) {
-    const profileRef = getReferenceString(profile);
-    if (profileRef) {
-      myTasksFilters.push({
-        code: 'owner',
-        operator: Operator.EQUALS,
-        value: profileRef,
-      });
-    }
-  }
-  const myTasksSearch: SearchRequest = {
-    ...parsedSearch,
-    filters: myTasksFilters,
-    offset: 0,
-  };
-
-  const allTasksFilters = parsedSearch.filters?.filter((f) => f.code !== 'owner' && f.code !== 'patient') || [];
-  allTasksFilters.push({
-    code: 'patient',
-    operator: Operator.EQUALS,
-    value: patientRef,
-  });
-  const allTasksSearch: SearchRequest = {
-    ...parsedSearch,
-    filters: allTasksFilters,
-    offset: 0,
-  };
-
-  const myTasksQuery = formatSearchQuery(myTasksSearch);
-  const allTasksQuery = formatSearchQuery(allTasksSearch);
-
   return (
     <div className={classes.container} style={{ height: '100%' }}>
       <TaskBoard
@@ -118,12 +80,6 @@ export function TasksTab(): JSX.Element {
         newTaskOpened={isNewTask}
         onNewTaskOpen={onNewTaskOpen}
         onNewTaskClose={onNewTaskClose}
-        myTasksUri={
-          myTasksQuery ? `/Patient/${patientId}/Task?${myTasksQuery.substring(1)}` : `/Patient/${patientId}/Task`
-        }
-        allTasksUri={
-          allTasksQuery ? `/Patient/${patientId}/Task?${allTasksQuery.substring(1)}` : `/Patient/${patientId}/Task`
-        }
       />
     </div>
   );

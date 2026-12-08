@@ -37,8 +37,6 @@ describe('TaskBoard', () => {
               onNew={vi.fn()}
               onChange={vi.fn()}
               getTaskUri={vi.fn((task: Task) => `/Task/${task.id}`)}
-              myTasksUri="/Task?owner=Patient/123&_sort=-_lastUpdated"
-              allTasksUri="/Task?_sort=-_lastUpdated"
               {...props}
             />
           </MantineProvider>
@@ -68,12 +66,12 @@ describe('TaskBoard', () => {
     authoredOn: '2023-01-01T12:00:00Z',
   };
 
-  test('renders task board with My Tasks and All Tasks buttons', async () => {
+  test('renders task board without tabs', async () => {
     setup();
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
-      expect(screen.getByText('All Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
   });
 
@@ -111,26 +109,12 @@ describe('TaskBoard', () => {
     });
   });
 
-  test('switches between My Tasks and All Tasks', async () => {
-    const user = userEvent.setup();
-    await medplum.createResource(mockTask);
-    setup();
-
-    await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
-    });
-    await user.click(screen.getByText('All Tasks'));
-    await waitFor(() => {
-      expect(screen.getByText('All Tasks')).toBeInTheDocument();
-    });
-  });
-
   test('opens new task modal when plus button is clicked', async () => {
     const user = userEvent.setup();
     setup();
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
     const plusButtons = screen.getAllByRole('button');
     const plusButton = plusButtons.find((btn) => btn.querySelector('svg.tabler-icon-plus'));
@@ -159,7 +143,7 @@ describe('TaskBoard', () => {
     setup('', { newTaskOpened: false, onNewTaskOpen, onNewTaskClose: vi.fn() });
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     const plusButton = screen.getAllByRole('button').find((btn) => btn.querySelector('svg.tabler-icon-plus'));
@@ -424,24 +408,6 @@ describe('TaskBoard', () => {
     });
   });
 
-  test('resets to page 1 when filters change', async () => {
-    const searchSpy = vi.spyOn(medplum, 'search').mockResolvedValue({
-      resourceType: 'Bundle',
-      type: 'searchset',
-      total: 25,
-      entry: [],
-    } as any);
-
-    setup();
-
-    await waitFor(() => {
-      expect(searchSpy).toHaveBeenCalled();
-    });
-
-    const allTasksTab = screen.getByRole('tab', { name: 'All Tasks' });
-    expect(allTasksTab).toBeInTheDocument();
-  });
-
   test('filters and displays only in-progress tasks, then selects and marks as completed the first task', async () => {
     const inProgressTask1: Task = {
       ...mockTask,
@@ -551,7 +517,7 @@ describe('TaskBoard', () => {
     setup();
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     const plusButtons = screen.getAllByRole('button');

@@ -28,16 +28,9 @@ describe('AuditEventPage', () => {
       ],
     } as AuditEvent);
 
-    // load bot page
+    // load bot audit event page
     await act(async () => {
-      setup(`/${getReferenceString(bot)}`);
-    });
-
-    const eventTab = screen.getByRole('tab', { name: 'Event' });
-
-    // click on Event tab
-    await act(async () => {
-      fireEvent.click(eventTab);
+      setup(`/${getReferenceString(bot)}/event`);
     });
 
     expect(screen.getByText(`${auditEvent.id}`)).toBeInTheDocument();

@@ -230,9 +230,4 @@ describe('RateLimitsPage', () => {
     expect(row).not.toBeNull();
     expect(row).toHaveStyle('cursor: pointer');
   });
-
-  test('Shows Rate Limits tab in navigation', async () => {
-    await setup('/admin/rate-limits');
-    expect(await screen.findByRole('tab', { name: 'Rate Limits' })).toBeInTheDocument();
-  });
 });

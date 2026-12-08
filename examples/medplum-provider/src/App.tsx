@@ -11,7 +11,6 @@ import {
   IconClipboardCheck,
   IconMail,
   IconPill,
-  IconPrinter,
   IconReceipt2,
   IconUsers,
 } from '@tabler/icons-react';
@@ -24,7 +23,6 @@ import './index.css';
 import { ScriptSurePracticeProvider } from './scriptsure/ScriptSurePractice';
 
 import { EncountersPage } from './pages/encounter/EncountersPage';
-import { FaxPage } from './pages/fax/FaxPage';
 import { HomePage } from './pages/home/HomePage';
 import { DoseSpotFavoritesPage } from './pages/integrations/DoseSpotFavoritesPage';
 import { DoseSpotNotificationsPage } from './pages/integrations/DoseSpotNotificationsPage';
@@ -102,13 +100,9 @@ export function App(): JSX.Element | null {
       label: 'New Task',
       leftSection: <IconClipboardCheck size={16} color="var(--mantine-color-dimmed)" />,
     },
-    {
-      id: 'action-send-fax',
-      href: '/Fax/Communication/new',
-      label: 'Send a Fax',
-      leftSection: <IconPrinter size={16} color="var(--mantine-color-dimmed)" />,
-    },
   ];
+
+  const taskOwnerFilter = profile && !medplum.isProjectAdmin() ? `owner=${getReferenceString(profile)}&` : '';
 
   if (medplum.isLoading()) {
     return null;
@@ -147,14 +141,13 @@ export function App(): JSX.Element | null {
                   {
                     icon: <IconClipboardCheck />,
                     label: 'Tasks',
-                    href: `/Task?owner=${getReferenceString(profile)}&_sort=-_lastUpdated&status=requested,ready,received,accepted,in-progress,draft`,
+                    href: `/Task?${taskOwnerFilter}_sort=-_lastUpdated&status=requested,ready,received,accepted,in-progress,draft`,
                     notificationCount: {
                       resourceType: 'Task',
-                      countCriteria: `owner=${getReferenceString(profile)}&status=requested,ready,received,accepted,in-progress,draft&_summary=count`,
-                      subscriptionCriteria: `Task?owner=${getReferenceString(profile)}&status=requested,ready,received,accepted,in-progress,draft`,
+                      countCriteria: `${taskOwnerFilter}status=requested,ready,received,accepted,in-progress,draft&_summary=count`,
+                      subscriptionCriteria: `Task?${taskOwnerFilter}status=requested,ready,received,accepted,in-progress,draft`,
                     },
                   },
-                  { icon: <IconPrinter />, label: 'Faxes', href: '/Fax/Communication' },
                 ],
               },
               ...(hasBilling || hasDoseSpot || hasScriptSure
@@ -250,10 +243,6 @@ export function App(): JSX.Element | null {
               <Route path="/Task/new" element={<TasksPage />} />
               <Route path="/Task/:taskId" element={<TasksPage />} />
               <Route path="/Task/:taskId/new" element={<TasksPage />} />
-              <Route path="/Fax/Communication" element={<FaxPage />} />
-              <Route path="/Fax/Communication/new" element={<FaxPage />} />
-              <Route path="/Fax/Communication/:faxId" element={<FaxPage />} />
-              <Route path="/Fax/Communication/:faxId/new" element={<FaxPage />} />
               <Route path="/Calendar/Schedule" element={<SchedulePage />} />
               <Route path="/Calendar/Schedule/:id" element={<SchedulePage />} />
               <Route path="/Calendar/Schedule/:id/settings" element={<ScheduleSettingsPage />} />

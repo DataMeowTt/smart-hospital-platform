@@ -52,7 +52,7 @@ describe('TasksTab', () => {
     setup();
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
   });
 
@@ -226,7 +226,7 @@ describe('TasksTab', () => {
     setup('/Patient/patient-123/Task?_sort=-_lastUpdated&_count=20&_total=accurate&patient=Patient%2Fpatient-123');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     expect(screen.queryByText('Create New Task')).not.toBeInTheDocument();
@@ -248,7 +248,7 @@ describe('TasksTab', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     const plusButton = screen.getAllByRole('button').find((btn) => btn.querySelector('.tabler-icon-plus'));

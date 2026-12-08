@@ -24,6 +24,7 @@ import { SAVE_TIMEOUT_MS } from '../../config/constants';
 import { useDebouncedUpdateResource } from '../../hooks/useDebouncedUpdateResource';
 import { showErrorNotification } from '../../utils/notifications';
 import { TaskQuestionnaireForm } from './encounter/TaskQuestionnaireForm';
+import { RelatedAppointment } from './RelatedAppointment';
 import { TaskNoteItem } from './TaskNoteItem';
 
 interface TaskInputNoteProps {
@@ -125,6 +126,10 @@ export function TaskInputNote(props: TaskInputNoteProps): React.JSX.Element {
     return <Loading />;
   }
 
+  const isAppointmentTask = !!task.focus?.reference?.startsWith('Appointment/');
+  // These are closed by confirming or cancelling the appointment, so the patient always gets an answer
+  const allowClose = allowEdit && !(isAppointmentTask && task.status === 'requested');
+
   return (
     <Flex direction="column" h="100%">
       <Paper h="100%">
@@ -136,7 +141,7 @@ export function TaskInputNote(props: TaskInputNoteProps): React.JSX.Element {
             </Text>
           </Flex>
 
-          {allowEdit && (
+          {allowClose && (
             <Flex align="center" gap="xs">
               {onDeleteTask && (
                 <Tooltip label="Delete Task" position="bottom" openDelay={500}>
@@ -177,6 +182,7 @@ export function TaskInputNote(props: TaskInputNoteProps): React.JSX.Element {
             </Stack>
           )}
           <Stack>
+            {isAppointmentTask && <RelatedAppointment key={task.id} task={task} onTaskChange={onTaskChange} />}
             {task?.focus?.reference?.startsWith('Questionnaire/') && (
               <>
                 <Stack gap={0}>

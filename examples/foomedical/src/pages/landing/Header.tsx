@@ -23,10 +23,10 @@ export function Header(): JSX.Element {
 
   const buttons = (
     <>
-      <Button component={Link} to="/signin" variant="default">
+      <Button component={Link} to="/signin" variant="default" radius="xl" size="md">
         Đăng nhập
       </Button>
-      <Button component={Link} to="/register">
+      <Button component={Link} to="/register" radius="xl" size="md">
         Đăng ký
       </Button>
     </>
@@ -35,7 +35,7 @@ export function Header(): JSX.Element {
   return (
     <>
       <AppShell.Header>
-        <Container h="100%">
+        <Container fluid h="100%">
           <Group justify="space-between" wrap="nowrap" h="100%">
             <UnstyledButton component={Link} to="/" className={classes.logoButton} aria-label="Trang chủ">
               <Logo width={240} />

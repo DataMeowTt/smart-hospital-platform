@@ -43,9 +43,10 @@ describe('App', () => {
     const user = await setup();
     await openNav(user);
 
-    expect(screen.getByText('Patients')).toBeInTheDocument();
-    expect(screen.getByText('Settings')).toBeInTheDocument();
-    expect(screen.getByText('Security')).toBeInTheDocument();
+    expect(screen.getByText('Bệnh nhân')).toBeInTheDocument();
+    expect(screen.getByText('Bảo mật')).toBeInTheDocument();
+    expect(screen.queryByText('Batch')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Resource Type')).not.toBeInTheDocument();
   });
 
   test('Click profile', async () => {
@@ -70,39 +71,14 @@ describe('App', () => {
   });
 
   test('Active link', async () => {
-    const user = await setup('/ServiceRequest?status=active');
+    const user = await setup('/Appointment');
     await openNav(user);
 
-    const activeLink = screen.getByText('Active Orders');
+    const activeLink = screen.getByText('Lịch hẹn');
     expect(activeLink.parentElement?.dataset?.['active']).toEqual('true');
 
-    const completedLink = screen.getByText('Completed Orders');
-    expect(completedLink.parentElement?.dataset?.['active']).toBeUndefined();
-  });
-
-  test('Resource Type Search', async () => {
-    const user = await setup();
-    await openNav(user);
-
-    const input = await screen.findByPlaceholderText('Resource Type');
-
-    // Enter random text
-    await user.type(input, 'Different');
-
-    await user.type(input, 'Test');
-
-    // Wait for the drop down
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-
-    // Press the down arrow
-    await user.keyboard('{ArrowDown}');
-
-    // Press "Enter"
-    await user.keyboard('{Enter}');
-
-    expect(navigateMock).toHaveBeenCalledWith('/test-code');
+    const otherLink = screen.getByText('Đơn thuốc');
+    expect(otherLink.parentElement?.dataset?.['active']).toBeUndefined();
   });
 });
 

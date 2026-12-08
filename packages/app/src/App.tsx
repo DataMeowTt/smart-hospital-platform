@@ -1,32 +1,26 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 import { ActionIcon, Indicator } from '@mantine/core';
+import type { MedplumClient } from '@medplum/core';
 import { MEDPLUM_VERSION } from '@medplum/core';
-import type { UserConfiguration } from '@medplum/fhirtypes';
-import type { NavbarMenu } from '@medplum/react';
+import type { NavbarLink, NavbarMenu } from '@medplum/react';
 import { AppShell, Loading, Logo, ScrollToTop, useMedplum, useMedplumNavigate } from '@medplum/react';
 import {
-  IconAlertTriangle,
   IconBell,
-  IconBrandAsana,
-  IconBuilding,
-  IconDatabase,
-  IconFolder,
-  IconForms,
+  IconCalendarEvent,
+  IconClipboardCheck,
+  IconClock,
   IconId,
   IconLock,
-  IconLockAccess,
-  IconMicroscope,
-  IconPackages,
-  IconReceipt,
+  IconPill,
   IconReportMedical,
-  IconStar,
+  IconStethoscope,
   IconUserCheck,
-  IconWebhook,
+  IconUsers,
 } from '@tabler/icons-react';
-import type { FunctionComponent, JSX } from 'react';
+import type { JSX } from 'react';
 import { Suspense } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   PENDING_REQUESTS,
   PRIMARY_DOCTOR_REQUESTS_PATH,
@@ -39,8 +33,6 @@ import './App.css';
 
 export function App(): JSX.Element {
   const medplum = useMedplum();
-  const config = medplum.getUserConfiguration();
-  const project = medplum.getProject();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const navigate = useMedplumNavigate();
@@ -57,7 +49,7 @@ export function App(): JSX.Element {
       pathname={location.pathname}
       searchParams={searchParams}
       version={MEDPLUM_VERSION}
-      menus={userConfigToMenu(config, doctorRequests?.length)}
+      menus={getMenus(medplum, doctorRequests?.length)}
       notifications={
         doctorRequests && (
           <Indicator label={doctorRequests.length} size={18} color="red" disabled={doctorRequests.length === 0}>
@@ -73,31 +65,7 @@ export function App(): JSX.Element {
           </Indicator>
         )
       }
-      displayAddBookmark={!!config?.id}
-      announcements={
-        project?.superAdmin
-          ? [
-              {
-                message: (
-                  <>
-                    Warning: logged in as{' '}
-                    <Link
-                      to="https://www.medplum.com/docs/self-hosting/super-admin-guide"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Medplum Super Admin
-                    </Link>
-                    .
-                  </>
-                ),
-                color: 'red',
-                icon: <IconAlertTriangle size={16} />,
-                role: 'alert',
-              },
-            ]
-          : undefined
-      }
+      resourceTypeSearchDisabled
     >
       <ScrollToTop />
       <Suspense fallback={<Loading />}>
@@ -107,74 +75,39 @@ export function App(): JSX.Element {
   );
 }
 
-function userConfigToMenu(config: UserConfiguration | undefined, doctorRequestCount: number | undefined): NavbarMenu[] {
-  const result: NavbarMenu[] =
-    config?.menu?.map((menu) => ({
-      title: menu.title,
-      links:
-        menu.link?.map((link) => ({
-          label: link.name,
-          href: link.target,
-          icon: getIcon(link.target),
-        })) || [],
-    })) || [];
-
+function getMenus(medplum: MedplumClient, doctorRequestCount: number | undefined): NavbarMenu[] {
+  const people: NavbarLink[] = [
+    { label: 'Bệnh nhân', href: '/Patient', icon: <IconUsers /> },
+    { label: 'Bác sĩ', href: '/Practitioner', icon: <IconStethoscope /> },
+  ];
   if (doctorRequestCount !== undefined) {
-    result.push({
-      title: 'Bác sĩ chính',
-      links: [
-        {
-          label: 'Yêu cầu đổi bác sĩ',
-          href: PRIMARY_DOCTOR_REQUESTS_PATH,
-          icon: <IconUserCheck />,
-          count: doctorRequestCount,
-          alert: doctorRequestCount > 0,
-        },
-      ],
+    people.push({
+      label: 'Yêu cầu đổi bác sĩ',
+      href: PRIMARY_DOCTOR_REQUESTS_PATH,
+      icon: <IconUserCheck />,
+      count: doctorRequestCount,
+      alert: doctorRequestCount > 0,
     });
   }
 
-  result.push({
-    title: 'Settings',
-    links: [
-      {
-        label: 'Security',
-        href: '/security',
-        icon: <IconLock />,
-      },
-    ],
-  });
-
-  return result;
-}
-
-const resourceTypeToIcon: Record<string, FunctionComponent> = {
-  Patient: IconStar,
-  Practitioner: IconId,
-  Organization: IconBuilding,
-  ServiceRequest: IconReceipt,
-  DiagnosticReport: IconReportMedical,
-  Questionnaire: IconForms,
-  Project: IconFolder,
-  admin: IconBrandAsana,
-  AccessPolicy: IconLockAccess,
-  Subscription: IconWebhook,
-  batch: IconPackages,
-  Observation: IconMicroscope,
-};
-
-function getIcon(to: string): JSX.Element | undefined {
-  if (to.includes('admin/super/db')) {
-    return <IconDatabase />;
+  const system: NavbarLink[] = [{ label: 'Bảo mật', href: '/security', icon: <IconLock /> }];
+  // Accounts created by a super admin would join the Super Admin project, not the hospital's project
+  if (medplum.getProjectMembership()?.admin && !medplum.getProject()?.superAdmin) {
+    system.unshift({ label: 'Tài khoản', href: '/admin/users', icon: <IconId /> });
   }
-  try {
-    const resourceType = new URL(to, 'https://app.medplum.com').pathname.split('/')[1];
-    if (resourceType in resourceTypeToIcon) {
-      const Icon = resourceTypeToIcon[resourceType];
-      return <Icon />;
-    }
-  } catch (_err) {
-    // Ignore
-  }
-  return undefined;
+
+  return [
+    { title: 'Quản lý', links: people },
+    {
+      title: 'Khám chữa bệnh',
+      links: [
+        { label: 'Lịch hẹn', href: '/Appointment', icon: <IconCalendarEvent /> },
+        { label: 'Lịch làm việc', href: '/Schedule', icon: <IconClock /> },
+        { label: 'Công việc', href: '/Task', icon: <IconClipboardCheck /> },
+        { label: 'Kết quả xét nghiệm', href: '/DiagnosticReport', icon: <IconReportMedical /> },
+        { label: 'Đơn thuốc', href: '/MedicationRequest', icon: <IconPill /> },
+      ],
+    },
+    { title: 'Hệ thống', links: system },
+  ];
 }

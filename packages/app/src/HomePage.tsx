@@ -94,9 +94,6 @@ export function HomePage(): JSX.Element {
               .catch((err) => showNotification({ color: 'red', message: normalizeErrorString(err), autoClose: false }));
           }
         }}
-        onBulk={(ids: string[]) => {
-          navigate(`/bulk/${search.resourceType}?ids=${ids.join(',')}`)?.catch(console.error);
-        }}
       />
     </Paper>
   );

@@ -9,10 +9,14 @@ const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'];
 const SKIP = 'script, style, textarea, pre, code, [contenteditable], [class*="_chatBubble_"], [class*="noteBody"]';
 
 const dictionary = new Map<string, string>();
-for (const line of (FIELD_TEXT + UI_TEXT).split('\n')) {
-  const separator = line.indexOf(' | ');
-  if (separator > 0) {
-    dictionary.set(line.slice(0, separator).toLowerCase(), line.slice(separator + 3));
+addText(FIELD_TEXT + UI_TEXT);
+
+function addText(text: string): void {
+  for (const line of text.split('\n')) {
+    const separator = line.indexOf(' | ');
+    if (separator > 0) {
+      dictionary.set(line.slice(0, separator).toLowerCase(), line.slice(separator + 3));
+    }
   }
 }
 
@@ -48,7 +52,18 @@ const UNITS: Record<string, string> = {
   year: 'năm',
 };
 
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+
 const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
+  // Calendar headings and times
+  [new RegExp(`^(${MONTHS.join('|')}) (\\d{4})$`), (month, year) => `Tháng ${MONTHS.indexOf(month) + 1}, ${year}`],
+  [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) (\d{1,2})$/, (day, date) => `${translate(day)} ${date}`],
+  [
+    /^(\d{1,2})(?::(\d\d))? ?([ap])m$/i,
+    (hour, minute, half) => `${(Number(hour) % 12) + (half.toLowerCase() === 'p' ? 12 : 0)}:${minute ?? '00'}`,
+  ],
+  [/^(.+) from (\d{1,2}\/\d{1,2}\/\d{4})$/, (title, date) => `${translate(title)} · ${date}`],
+  [/^(Due|For:|Assigned to) (.+)$/, (label, value) => `${translate(label)} ${value}`],
   [/^of (~?[\d.,]+)$/, (total) => `trên ${total}`],
   [/^(\d+) (second|minute|hour|day|week|month|year)s? ago$/, (count, unit) => `${count} ${UNITS[unit]} trước`],
   [/^Uploaded: (.+)$/, (progress) => `Đã tải lên: ${progress}`],
@@ -163,8 +178,10 @@ function translateTree(root: Node): void {
  *
  * Most of the text comes from the shared component library, which has no translation support and is also used by
  * other apps. So the text is replaced in the page, right after React writes it and before the browser paints it.
+ * @param extraText - More "English | Vietnamese" lines, which take precedence over the ones here.
  */
-export function startVietnamese(): void {
+export function startVietnamese(extraText = ''): void {
+  addText(extraText);
   document.documentElement.lang = 'vi';
   setVietnameseDates();
   translateTree(document.body);

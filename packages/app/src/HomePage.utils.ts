@@ -46,6 +46,9 @@ export function getDefaultFields(resourceType: string): string[] {
     case 'Patient':
       fields.push('name', 'birthDate', 'gender');
       break;
+    case 'Appointment':
+      fields.push('start', 'participant', 'status');
+      break;
     case 'AsyncJob':
       fields.push('status', 'dataVersion');
       break;
@@ -82,11 +85,20 @@ export function getDefaultFields(resourceType: string): string[] {
     case 'Encounter':
       fields.push('subject');
       break;
+    case 'MedicationRequest':
+      fields.push('subject', 'medication[x]', 'status');
+      break;
+    case 'Schedule':
+      fields.push('actor');
+      break;
     case 'ServiceRequest':
       fields.push('subject', 'code', 'status', 'orderDetail');
       break;
     case 'Subscription':
       fields.push('criteria');
+      break;
+    case 'Task':
+      fields.push('code', 'for', 'owner', 'status');
       break;
     case 'User':
       fields.push('email');

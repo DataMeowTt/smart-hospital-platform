@@ -165,12 +165,7 @@ export function DocumentsPage(): JSX.Element {
         )}
         emptyList={<EmptyDocuments />}
         renderDetail={(doc) => (
-          <DocumentDetailPanel
-            item={doc}
-            patientRef={patientRef}
-            onDocumentChange={refreshList}
-            onDocumentDeleted={handleDeleted}
-          />
+          <DocumentDetailPanel item={doc} onDocumentChange={refreshList} onDocumentDeleted={handleDeleted} />
         )}
         emptyDetail={
           <Box flex={1} h="100%" p="lg">

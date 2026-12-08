@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Anchor, Button, Title } from '@mantine/core';
+import { Button, Title } from '@mantine/core';
 import { MedplumLink } from '@medplum/react';
 import { IconUserPlus } from '@tabler/icons-react';
 import type { JSX } from 'react';
@@ -31,16 +31,6 @@ export function UsersPage(): JSX.Element {
           >
             Invite New User
           </Button>
-        }
-        toolbarRight={
-          <Anchor
-            href="https://www.medplum.com/docs/user-management"
-            target="_blank"
-            rel="noopener noreferrer"
-            size="sm"
-          >
-            Learn more about roles and user management
-          </Anchor>
         }
       />
     </>

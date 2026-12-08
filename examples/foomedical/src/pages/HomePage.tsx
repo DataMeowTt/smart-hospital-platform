@@ -88,7 +88,7 @@ const tips = [
 ];
 
 const heartbeat = 'h90 l10 -14 l10 14 h20 l8 10 l14 -70 l16 84 l10 -24 h22 l14 -18 l14 18 h72';
-const heartbeatLine = `M0 70 ${heartbeat} ${heartbeat} ${heartbeat} ${heartbeat}`;
+export const heartbeatLine = `M0 70 ${heartbeat} ${heartbeat} ${heartbeat} ${heartbeat}`;
 
 export function HomePage(): JSX.Element {
   const profile = useMedplumProfile() as Patient | Practitioner;

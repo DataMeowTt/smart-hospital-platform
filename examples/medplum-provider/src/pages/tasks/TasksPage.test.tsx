@@ -60,9 +60,22 @@ describe('TasksPage', () => {
     setup('/Task?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
-      expect(screen.getByText('All Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
+  });
+
+  test.each([
+    ['only their own tasks to doctors', false],
+    ["everyone's tasks to admins", true],
+  ])('shows %s', async (_, isAdmin) => {
+    vi.spyOn(medplum, 'isProjectAdmin').mockReturnValue(isAdmin);
+    const search = vi.spyOn(medplum, 'searchResources');
+    setup('/Task?owner=Practitioner/x&_sort=-_lastUpdated&_count=20&_total=accurate');
+
+    await waitFor(() => expect(search).toHaveBeenCalledWith('Task', expect.anything(), expect.anything()));
+    const owner = new URLSearchParams(search.mock.calls.find((c) => c[0] === 'Task')?.[1] as string).get('owner');
+    expect(owner).toBe(isAdmin ? null : `Practitioner/${medplum.getProfile()?.id}`);
   });
 
   test('passes taskId from URL params to TaskBoard', async () => {
@@ -78,7 +91,7 @@ describe('TasksPage', () => {
     setup('/Task/task-123?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     // Verify that TaskBoard receives the taskId by checking if readResource is called
@@ -101,7 +114,7 @@ describe('TasksPage', () => {
     setup('/Task?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     // Verify that search was called with the correct query parameter
@@ -126,7 +139,7 @@ describe('TasksPage', () => {
     setup('/Task/new?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     await waitFor(() => {
@@ -169,7 +182,7 @@ describe('TasksPage', () => {
     setup('/Task?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     expect(screen.queryByText('Create New Task')).not.toBeInTheDocument();
@@ -187,7 +200,7 @@ describe('TasksPage', () => {
     setup('/Task?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     const plusButton = screen.getAllByRole('button').find((btn) => btn.querySelector('.tabler-icon-plus'));
@@ -210,7 +223,7 @@ describe('TasksPage', () => {
     setup('/Task?_sort=-_lastUpdated&_count=20&_total=accurate');
 
     await waitFor(() => {
-      expect(screen.getByText('My Tasks')).toBeInTheDocument();
+      expect(screen.getByText('Tasks')).toBeInTheDocument();
     });
 
     await waitFor(() => {

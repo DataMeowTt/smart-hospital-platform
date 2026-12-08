@@ -12,7 +12,11 @@ import '@medplum/react/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router';
+import { startVietnamese } from '../../../packages/app/src/i18n/translate';
 import { App } from './App';
+import { PROVIDER_TEXT } from './i18n/viProvider';
+
+startVietnamese(PROVIDER_TEXT);
 
 const medplum = new MedplumClient({
   onUnauthenticated: () => (window.location.href = '/'),

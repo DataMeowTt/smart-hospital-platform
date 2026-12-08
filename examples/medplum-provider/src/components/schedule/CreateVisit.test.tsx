@@ -187,7 +187,7 @@ describe('CreateVisit', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Jan.*15.*2024/i)).toBeInTheDocument();
+        expect(screen.getByText(/15.*thg 1.*2024/i)).toBeInTheDocument();
       });
 
       const newSlot: DateTimeRange = {
@@ -209,7 +209,7 @@ describe('CreateVisit', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Feb.*20.*2024/i)).toBeInTheDocument();
+        expect(screen.getByText(/20.*thg 2.*2024/i)).toBeInTheDocument();
       });
     });
   });

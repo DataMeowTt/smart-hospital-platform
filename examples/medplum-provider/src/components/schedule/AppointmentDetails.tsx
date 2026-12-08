@@ -100,8 +100,14 @@ function UpdateAppointmentForm(props: UpdateAppointmentFormProps): JSX.Element {
   );
 }
 
-export function AppointmentDetails(props: { appointment: WithId<Appointment> }): JSX.Element {
-  const { appointment } = props;
+type AppointmentDetailsProps = {
+  appointment: WithId<Appointment>;
+  onChange?: (appointment: WithId<Appointment>) => void;
+  hideEncounterForm?: boolean;
+};
+
+export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element {
+  const { appointment, onChange } = props;
   const medplum = useMedplum();
 
   const [encounter, encounterLoading, encounterOutcome] = useSearchOne(
@@ -142,12 +148,13 @@ export function AppointmentDetails(props: { appointment: WithId<Appointment> }):
       updated.slot?.forEach((slot) => {
         medplum.notifyResourceModified({ resourceType: 'Slot', operation: 'delete', id: resolveId(slot) });
       });
+      onChange?.(updated);
     } catch (err) {
       showErrorNotification(err);
     } finally {
       setCancelLoading(false);
     }
-  }, [medplum, appointment]);
+  }, [medplum, appointment, onChange]);
 
   const confirmable = appointment.status === 'pending';
   const [confirmLoading, setConfirmLoading] = useState(false);
@@ -180,12 +187,15 @@ export function AppointmentDetails(props: { appointment: WithId<Appointment> }):
           resource: slot,
         });
       });
+      if (updatedAppointment) {
+        onChange?.(updatedAppointment);
+      }
     } catch (err) {
       showErrorNotification(err);
     } finally {
       setConfirmLoading(false);
     }
-  }, [medplum, appointment, confirmable]);
+  }, [medplum, appointment, confirmable, onChange]);
 
   const sortedParticipants = appointment.participant
     .map((participant) => {
@@ -261,9 +271,12 @@ export function AppointmentDetails(props: { appointment: WithId<Appointment> }):
         </Group>
       )}
       <OperationOutcomeAlert outcome={encounterOutcome} title="Loading Encounter failed" />
-      {hasPatient && !encounter && !encounterLoading && encounterOutcome && isOk(encounterOutcome) && (
-        <CreateEncounterForm appointment={appointment} />
-      )}
+      {!props.hideEncounterForm &&
+        hasPatient &&
+        !encounter &&
+        !encounterLoading &&
+        encounterOutcome &&
+        isOk(encounterOutcome) && <CreateEncounterForm appointment={appointment} />}
 
       <Divider />
 

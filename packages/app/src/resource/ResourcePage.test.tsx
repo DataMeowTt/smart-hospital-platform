@@ -64,9 +64,12 @@ describe('ResourcePage', () => {
     expect(await screen.findByText('History')).toBeInTheDocument();
   });
 
-  test('Blame tab renders', async () => {
-    await setup('/Practitioner/124/blame');
-    expect(await screen.findByText('Blame')).toBeInTheDocument();
+  test('Hides developer tabs', async () => {
+    await setup('/Patient/123/timeline');
+    expect(await screen.findByRole('tab', { name: 'Edit' })).toBeInTheDocument();
+    for (const name of ['Event', 'Blame', 'JSON', 'Apps', 'Profiles', 'Accounts', 'Export']) {
+      expect(screen.queryByRole('tab', { name })).not.toBeInTheDocument();
+    }
   });
 
   test('Patient timeline', async () => {

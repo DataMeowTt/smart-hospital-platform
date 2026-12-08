@@ -1,23 +1,11 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Paper, ScrollArea } from '@mantine/core';
-import type { TabDefinition } from '@medplum/react';
-import { Container, InfoBar, LinkTabs, Panel, useMedplum } from '@medplum/react';
+import { Paper } from '@mantine/core';
+import { Container, InfoBar, Panel, useMedplum } from '@medplum/react';
 import type { JSX } from 'react';
 import { useMemo } from 'react';
 import { Outlet } from 'react-router';
 import { getProjectId } from '../utils';
-
-const tabs: TabDefinition[] = [
-  { label: 'Details', value: 'details' },
-  { label: 'Users', value: 'users' },
-  { label: 'Clients', value: 'clients' },
-  { label: 'Bots', value: 'bots' },
-  { label: 'Secrets', value: 'secrets' },
-  { label: 'Settings', value: 'settings' },
-  { label: 'Sites', value: 'sites' },
-  { label: 'Rate Limits', value: 'rate-limits' },
-];
 
 export function ProjectPage(): JSX.Element {
   const medplum = useMedplum();
@@ -33,9 +21,6 @@ export function ProjectPage(): JSX.Element {
             <InfoBar.Value>{result.project.name}</InfoBar.Value>
           </InfoBar.Entry>
         </InfoBar>
-        <ScrollArea>
-          <LinkTabs baseUrl="/admin" tabs={tabs} />
-        </ScrollArea>
       </Paper>
       <Container maw="100%">
         <Panel>

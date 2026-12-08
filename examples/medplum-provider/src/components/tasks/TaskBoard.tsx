@@ -31,8 +31,6 @@ interface FilterState {
  * @property onNew - The function to call when a new task is created.
  * @property onChange - The function to call when the search request changes.
  * @property getTaskUri - The function to call to get the URI of a task.
- * @property myTasksUri - The URI for the my tasks search request.
- * @property allTasksUri - The URI for the all tasks search request.
  * @property newTaskOpened - Controlled open state for the new task modal. When provided, use `onNewTaskOpen` and `onNewTaskClose` to update it.
  * @property onNewTaskOpen - Called when the user clicks the new task button. Required when `newTaskOpened` is provided.
  * @property onNewTaskClose - Called when the new task modal is closed. Required when `newTaskOpened` is provided.
@@ -45,8 +43,6 @@ interface TaskBoardProps {
   onNew: (task: Task) => void;
   onChange: (search: SearchRequest) => void;
   getTaskUri: (task: Task) => string;
-  myTasksUri: string;
-  allTasksUri: string;
   newTaskOpened?: boolean;
   onNewTaskOpen?: () => void;
   onNewTaskClose?: () => void;
@@ -59,8 +55,6 @@ export function TaskBoard({
   onNew,
   onChange,
   getTaskUri,
-  myTasksUri,
-  allTasksUri,
   newTaskOpened,
   onNewTaskOpen,
   onNewTaskClose,
@@ -97,7 +91,6 @@ export function TaskBoard({
   const itemsPerPage = Number.parseInt(searchParams.get('_count') || '20', 10);
   const currentOffset = Number.parseInt(searchParams.get('_offset') || '0', 10);
   const currentPage = Math.floor(currentOffset / itemsPerPage) + 1;
-  const isMyTasks = searchParams.has('owner');
 
   // Parse current search from query string
   const currentSearch = useMemo(() => parseSearchRequest(`Task?${query}`), [query]);
@@ -218,11 +211,6 @@ export function TaskBoard({
     setFilters((prev) => ({ ...prev, performerType: undefined }));
   };
 
-  const tabs = [
-    { value: 'my', label: 'My Tasks', uri: myTasksUri },
-    { value: 'all', label: 'All Tasks', uri: allTasksUri },
-  ];
-
   const headerActions = (
     <>
       <TaskFilterMenu
@@ -252,8 +240,7 @@ export function TaskBoard({
         onSelectFirst={(task) => navigate(getTaskUri(task), { replace: true })?.catch(console.error)}
         renderItem={(task) => <TaskListItem task={task} getTaskUri={getTaskUri} />}
         emptyList={<EmptyTasksState />}
-        tabs={tabs}
-        activeTab={isMyTasks ? 'my' : 'all'}
+        headerText="Tasks"
         headerActions={headerActions}
         selected={selectedTask}
         renderDetail={(task) => (

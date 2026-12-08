@@ -381,7 +381,7 @@
     /* The section stays on screen while its cards move sideways */
     @media (min-height: 640px) {
       .records {
-        height: 240vh;
+        height: var(--records-height, 240vh);
         view-timeline: --records block;
       }
 

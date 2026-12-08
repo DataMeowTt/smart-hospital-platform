@@ -3,12 +3,11 @@
 import { ActionIcon, Box, Divider, Flex, Group, Paper, Stack, Text, Tooltip } from '@mantine/core';
 import type { WithId } from '@medplum/core';
 import { formatDate, getDisplayString, getReferenceString } from '@medplum/core';
-import type { Attachment, DocumentReference, Patient, Reference } from '@medplum/fhirtypes';
+import type { Attachment, DocumentReference, Reference } from '@medplum/fhirtypes';
 import { useCachedBinaryUrl } from '@medplum/react-hooks';
-import { IconBrowserShare, IconEditCircle, IconPrinter } from '@tabler/icons-react';
+import { IconBrowserShare, IconEditCircle } from '@tabler/icons-react';
 import type { JSX, ReactNode } from 'react';
 import { useState } from 'react';
-import { SendFaxModal } from '../../components/fax/SendFaxModal';
 import { getDocumentTypeDisplay } from './DocumentReference.utils';
 import { EditDocumentDetailsModal } from './EditDocumentDetailsModal';
 
@@ -19,18 +18,15 @@ const PREVIEW_BORDER =
 
 interface DocumentDetailPanelProps {
   item: WithId<DocumentReference>;
-  patientRef?: Reference<Patient>;
   onDocumentChange: () => void;
   onDocumentDeleted: () => void;
 }
 
 export function DocumentDetailPanel({
   item,
-  patientRef,
   onDocumentChange,
   onDocumentDeleted,
 }: DocumentDetailPanelProps): JSX.Element {
-  const [faxModalOpened, setFaxModalOpened] = useState(false);
   const [editModalOpened, setEditModalOpened] = useState(false);
 
   const attachment = getAttachment(item);
@@ -82,17 +78,6 @@ export function DocumentDetailPanel({
                       </ActionIcon>
                     </Tooltip>
                   )}
-                  <Tooltip label="Fax Document" position="bottom" openDelay={500}>
-                    <ActionIcon
-                      variant="transparent"
-                      radius="xl"
-                      size={32}
-                      className="outline-icon-button"
-                      onClick={() => setFaxModalOpened(true)}
-                    >
-                      <IconPrinter size={16} />
-                    </ActionIcon>
-                  </Tooltip>
                 </Group>
               </Group>
             </Box>
@@ -155,13 +140,6 @@ export function DocumentDetailPanel({
           </Flex>
         </Paper>
       </Box>
-
-      <SendFaxModal
-        opened={faxModalOpened}
-        onClose={() => setFaxModalOpened(false)}
-        defaultAttachment={attachment}
-        defaultPatient={patientRef}
-      />
 
       <EditDocumentDetailsModal
         item={item}

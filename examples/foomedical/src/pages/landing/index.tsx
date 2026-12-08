@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { AppShell, Button, Card, Container, Group, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core';
+import { AppShell, Button, Container, Group, Title } from '@mantine/core';
 import {
   IconCalendarEvent,
   IconHeartbeat,
@@ -12,10 +12,12 @@ import {
 import type { JSX } from 'react';
 import { Link } from 'react-router';
 import { Footer } from '../../components/Footer';
+import HeroImage from '../../img/homePage/hero-hospital.png';
 import DoctorImage from '../../img/landingPage/doctor.jpg';
-import LabImage from '../../img/landingPage/laboratory.jpg';
+import { heartbeatLine } from '../HomePage';
+import classes from '../HomePage.module.css';
 import { Header } from './Header';
-import classes from './index.module.css';
+import landingClasses from './index.module.css';
 
 const services = [
   {
@@ -60,76 +62,83 @@ export function LandingPage(): JSX.Element {
   return (
     <AppShell header={{ height: 80 }}>
       <Header />
-      <AppShell.Main className={classes.main}>
-        <Container className={classes.section}>
-          <div className={classes.split}>
-            <div>
-              <Title className={classes.title}>
-                Chăm sóc sức khỏe <span className={classes.highlight}>tận tâm mỗi ngày</span>
-              </Title>
-              <Text size="xl" c="dimmed" mt="lg">
-                Đặt lịch khám, nhắn tin với đội ngũ chăm sóc và xem hồ sơ sức khỏe, tất cả trong một tài khoản.
-              </Text>
-              <Group mt="xl">
-                <Button component={Link} to="/register" radius="xl" size="lg">
-                  Tạo tài khoản
-                </Button>
-                <Button component="a" href="#dich-vu" variant="default" radius="xl" size="lg">
-                  Xem dịch vụ
-                </Button>
-              </Group>
-            </div>
-            <img className={classes.image} src={DoctorImage} alt="Nhân viên y tế trong phòng xét nghiệm" />
-          </div>
-        </Container>
-        <Container id="dich-vu" className={classes.section}>
-          <Title order={2} className={classes.sectionTitle}>
-            Dịch vụ
-          </Title>
-          <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="lg">
-            {services.map(({ icon: Icon, title, description }) => (
-              <Card key={title} withBorder radius="lg" p="xl">
-                <ThemeIcon variant="light" size={48} radius="md">
-                  <Icon size={26} />
-                </ThemeIcon>
-                <Text size="xl" fw={600} mt="md">
-                  {title}
-                </Text>
-                <Text size="lg" c="dimmed" mt={4}>
-                  {description}
-                </Text>
-              </Card>
-            ))}
-          </SimpleGrid>
-        </Container>
-        <Container id="cach-dat-lich" className={classes.section}>
-          <div className={classes.split}>
-            <img className={classes.image} src={LabImage} alt="Phòng xét nghiệm" />
-            <div>
-              <Title order={2} className={classes.sectionTitle}>
-                Đặt lịch trong ba bước
-              </Title>
-              {steps.map((step, index) => (
-                <Group key={step.title} wrap="nowrap" align="flex-start" mb="lg">
-                  <ThemeIcon size={40} radius="xl" fz="lg" fw={600}>
-                    {index + 1}
-                  </ThemeIcon>
-                  <div>
-                    <Text size="xl" fw={600}>
-                      {step.title}
-                    </Text>
-                    <Text size="lg" c="dimmed">
-                      {step.description}
-                    </Text>
-                  </div>
-                </Group>
-              ))}
-              <Button component={Link} to="/register" radius="xl" size="lg">
-                Bắt đầu
+      <AppShell.Main className={classes.page}>
+        <div className={classes.progress} aria-hidden />
+
+        <section className={classes.hero}>
+          <div className={classes.heroText}>
+            <Title className={classes.heroTitle}>
+              Chăm sóc sức khỏe
+              <br /> tận tâm mỗi ngày
+            </Title>
+            <Group mt="xl">
+              <Button component={Link} to="/register" size="lg" radius="xl" color="yellow.5" c="#0b3b36">
+                Tạo tài khoản
               </Button>
-            </div>
+              <Button component={Link} to="/signin" size="lg" radius="xl" variant="white" c="#0b3b36">
+                Đăng nhập
+              </Button>
+            </Group>
+            <p className={classes.notice}>
+              Đặt lịch khám, nhắn tin với bác sĩ và xem hồ sơ sức khỏe, tất cả trong một tài khoản.
+            </p>
           </div>
-        </Container>
+          <div className={classes.heroCapsule}>
+            <img src={HeroImage} alt="" />
+          </div>
+        </section>
+
+        <section id="cach-dat-lich" className={`${classes.tasks} ${landingClasses.anchor}`}>
+          <Container>
+            <Title order={2} className={classes.heading}>
+              Đặt lịch trong ba bước
+            </Title>
+            {steps.map((step, index) => (
+              <div key={step.title} className={classes.bar}>
+                <span className={`${classes.barIcon} ${landingClasses.number}`}>{index + 1}</span>
+                <span className={classes.barText}>
+                  <span className={classes.barTitle}>{step.title}</span>
+                  <span>{step.description}</span>
+                </span>
+              </div>
+            ))}
+          </Container>
+        </section>
+
+        <section id="dich-vu" className={`${classes.records} ${landingClasses.services} ${landingClasses.anchor}`}>
+          <div className={classes.pinned}>
+            <Title order={2} className={classes.heading}>
+              Dịch vụ
+            </Title>
+            <div className={classes.track}>
+              {services.map(({ icon: Icon, title, description }) => (
+                // These need an account, so visitors go to sign in first
+                <Link key={title} to="/signin" className={classes.record}>
+                  <span className={classes.recordTitle}>{title}</span>
+                  <span>{description}</span>
+                  <Icon className={classes.recordIcon} size={150} stroke={1} />
+                </Link>
+              ))}
+            </div>
+            <svg className={classes.heartbeat} viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden>
+              <path d={heartbeatLine} />
+              <path d={heartbeatLine} className={classes.heartbeatDone} />
+            </svg>
+          </div>
+        </section>
+
+        <section className={classes.booking}>
+          <img src={DoctorImage} alt="Nhân viên y tế trong phòng xét nghiệm" className={classes.bookingImage} />
+          <div className={classes.bookingText}>
+            <Title order={2} className={classes.heading}>
+              Sẵn sàng đặt lịch khám?
+            </Title>
+            <p>Tạo tài khoản, chọn bác sĩ và giờ khám phù hợp với bạn.</p>
+            <Button component={Link} to="/register" size="lg" radius="xl">
+              Bắt đầu
+            </Button>
+          </div>
+        </section>
       </AppShell.Main>
       <Footer />
     </AppShell>

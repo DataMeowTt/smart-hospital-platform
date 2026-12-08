@@ -62,7 +62,6 @@ describe('DocumentDetailPanel', () => {
             <Notifications />
             <DocumentDetailPanel
               item={item}
-              patientRef={{ reference: `Patient/${HomerSimpson.id}` }}
               onDocumentChange={onDocumentChange}
               onDocumentDeleted={onDocumentDeleted}
             />
@@ -98,9 +97,8 @@ describe('DocumentDetailPanel', () => {
       setup(withAttachment({ contentType: 'application/pdf' }));
 
       expect(document.querySelector('.tabler-icon-browser-share')).not.toBeInTheDocument();
-      // Edit and fax remain available even without a downloadable attachment.
+      // Edit remains available even without a downloadable attachment.
       expect(iconButton('edit-circle')).toBeInTheDocument();
-      expect(iconButton('printer')).toBeInTheDocument();
     });
 
     test('Opens the edit details modal', async () => {
@@ -110,17 +108,6 @@ describe('DocumentDetailPanel', () => {
       fireEvent.click(iconButton('edit-circle'));
 
       expect(await screen.findByText('Edit Document Details')).toBeInTheDocument();
-    });
-
-    test('Opens the send fax modal seeded with the attachment', async () => {
-      setup();
-
-      expect(screen.queryByRole('button', { name: 'Send Fax' })).not.toBeInTheDocument();
-      fireEvent.click(iconButton('printer'));
-
-      expect(await screen.findByRole('button', { name: 'Send Fax' })).toBeInTheDocument();
-      // The attachment comes from the document, so the modal skips its own file picker.
-      expect(screen.queryByText('Drag a file here or click to browse')).not.toBeInTheDocument();
     });
   });
 

@@ -35,7 +35,9 @@ export function NewTaskModal(props: NewTaskModalProps): JSX.Element {
 
   const [status, setStatus] = useState<Task['status']>('draft');
   const [priority, setPriority] = useState('routine');
-  const [assignee, setAssignee] = useState<Reference<Practitioner> | undefined>();
+  // The task list only shows your own tasks, so a new task is yours unless you pick someone else
+  const defaultAssignee = profile?.resourceType === 'Practitioner' ? createReference(profile) : undefined;
+  const [assignee, setAssignee] = useState<Reference<Practitioner> | undefined>(defaultAssignee);
   const [dueDate, setDueDate] = useState<string | undefined>();
   const [taskPatient, setTaskPatient] = useState<Reference<Patient> | undefined>();
 
@@ -109,7 +111,7 @@ export function NewTaskModal(props: NewTaskModalProps): JSX.Element {
     setIntent('order');
     setStatus('draft');
     setPriority('routine');
-    setAssignee(undefined);
+    setAssignee(defaultAssignee);
     setDueDate(undefined);
     setTaskCode(undefined);
     setPerformerType(undefined);
@@ -208,6 +210,7 @@ export function NewTaskModal(props: NewTaskModalProps): JSX.Element {
                     name="assignee"
                     targetTypes={['Practitioner', 'Organization']}
                     placeholder="Select assignee (optional)"
+                    defaultValue={defaultAssignee}
                     onChange={(value) => setAssignee(value as Reference<Practitioner>)}
                   />
                 </Box>

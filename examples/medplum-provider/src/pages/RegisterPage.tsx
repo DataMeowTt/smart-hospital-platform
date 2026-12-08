@@ -6,6 +6,7 @@ import { IconAlertCircle } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { AuthLayout } from '../components/AuthLayout';
 
 export function RegisterPage(): JSX.Element | null {
   const medplum = useMedplum();
@@ -29,23 +30,25 @@ export function RegisterPage(): JSX.Element | null {
   }
 
   return (
-    <RegisterForm
-      type="project"
-      projectId="new"
-      onSuccess={() => {
-        // Use window.location.href to force a reload
-        // Otherwise we get caught in a React render loop
-        window.location.href = '/';
-      }}
-      googleClientId={import.meta.env.GOOGLE_CLIENT_ID}
-      recaptchaSiteKey={import.meta.env.RECAPTCHA_SITE_KEY}
-      login={searchParams.get('login') || undefined}
-      onSignIn={() => navigate('/signin')?.catch(console.error)}
-    >
-      <Logo size={32} />
-      <Title order={3} py="lg">
-        Register a new Provider account
-      </Title>
-    </RegisterForm>
+    <AuthLayout>
+      <RegisterForm
+        type="project"
+        projectId="new"
+        onSuccess={() => {
+          // Use window.location.href to force a reload
+          // Otherwise we get caught in a React render loop
+          window.location.href = '/';
+        }}
+        googleClientId={import.meta.env.GOOGLE_CLIENT_ID}
+        recaptchaSiteKey={import.meta.env.RECAPTCHA_SITE_KEY}
+        login={searchParams.get('login') || undefined}
+        onSignIn={() => navigate('/signin')?.catch(console.error)}
+      >
+        <Logo size={32} />
+        <Title order={3} py="lg">
+          Register a new Provider account
+        </Title>
+      </RegisterForm>
+    </AuthLayout>
   );
 }

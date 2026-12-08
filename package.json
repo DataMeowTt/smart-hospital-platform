@@ -4,10 +4,10 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "examples/*"
+    "apps/*"
   ],
   "scripts": {
-    "build": "turbo run build --filter=!@medplum/docs --filter=!@medplum/storybook --filter=!./examples/*",
+    "build": "turbo run build --filter=!@medplum/docs --filter=!@medplum/storybook",
     "build:all": "turbo run build",
     "build:docs": "turbo run build --filter=@medplum/docs",
     "build:fast": "turbo run build --filter=@medplum/app --filter=@medplum/server",
@@ -15,7 +15,7 @@
     "lint": "turbo run lint --filter=!@medplum/docs",
     "lint:fix": "turbo run lint:fix --filter=!@medplum/docs",
     "prettier": "prettier --write \"**/*.{ts,tsx,cts,mts,js,jsx,cjs,mjs,json}\"",
-    "sort-package-json": "sort-package-json package.json \"packages/*/package.json\" \"examples/*/package.json\"",
+    "sort-package-json": "sort-package-json package.json \"packages/*/package.json\" \"apps/*/package.json\"",
     "test": "turbo run test --filter=!@medplum/docs"
   },
   "prettier": {

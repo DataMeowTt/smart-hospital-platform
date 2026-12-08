@@ -46,9 +46,9 @@ function collectPackageJsonFiles(dir, acc) {
   return acc;
 }
 
-// The root package.json plus every package.json under packages/ and examples/.
+// The root package.json plus every package.json under packages/ and apps/.
 const packageFiles = ['package.json'];
-for (const root of ['packages', 'examples']) {
+for (const root of ['packages', 'apps']) {
   collectPackageJsonFiles(root, packageFiles);
 }
 

@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Box, Button, InputLabel, LoadingOverlay, NativeSelect, Stack, TextInput, Title } from '@mantine/core';
+import { Box, Button, LoadingOverlay, NativeSelect, Stack, TextInput, Title } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import { formatFamilyName, formatGivenName, formatHumanName, normalizeErrorString } from '@medplum/core';
 import type { HumanName, Patient } from '@medplum/fhirtypes';
-import { AddressInput, Form, ResourceAvatar, useMedplum } from '@medplum/react';
+import { Form, ResourceAvatar, useMedplum } from '@medplum/react';
 import { IconCircleCheck, IconCircleOff } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useState } from 'react';
+import { AddressFields } from '../../components/AddressFields';
 import { InfoSection } from '../../components/InfoSection';
 
 export function Profile(): JSX.Element | null {
@@ -39,8 +40,8 @@ export function Profile(): JSX.Element | null {
       .then((profile) => {
         showNotification({
           icon: <IconCircleCheck />,
-          title: 'Success',
-          message: 'Profile edited',
+          title: 'Thành công',
+          message: 'Đã lưu thông tin',
         });
         window.scrollTo(0, 0);
         return profile;
@@ -49,7 +50,7 @@ export function Profile(): JSX.Element | null {
         showNotification({
           color: 'red',
           icon: <IconCircleOff />,
-          title: 'Error',
+          title: 'Lỗi',
           message: normalizeErrorString(err),
         });
       });
@@ -66,33 +67,39 @@ export function Profile(): JSX.Element | null {
         <Stack align="center">
           <ResourceAvatar size={200} radius={100} value={profile} />
           <Title order={2}>{formatHumanName(profile.name?.[0])}</Title>
-          <InfoSection title="Personal Information">
+          <InfoSection title="Thông tin cá nhân">
             <Box p="xl">
               <Stack>
                 <TextInput
-                  label="First Name"
+                  label="Tên"
                   name="givenName"
                   defaultValue={formatGivenName(profile.name?.[0] as HumanName)}
                 />
                 <TextInput
-                  label="Last Name"
+                  label="Họ"
                   name="familyName"
                   defaultValue={formatFamilyName(profile.name?.[0] as HumanName)}
                 />
                 <NativeSelect
-                  label="Gender"
+                  label="Giới tính"
                   name="gender"
                   defaultValue={profile.gender}
-                  data={['', 'female', 'male', 'other', 'unknown']}
+                  data={[
+                    { value: '', label: 'Chọn' },
+                    { value: 'female', label: 'Nữ' },
+                    { value: 'male', label: 'Nam' },
+                    { value: 'other', label: 'Khác' },
+                    { value: 'unknown', label: 'Không rõ' },
+                  ]}
                 />
-                <TextInput label="Birth Date" name="birthDate" type="date" defaultValue={profile.birthDate} />
+                <TextInput label="Ngày sinh" name="birthDate" type="date" defaultValue={profile.birthDate} />
                 <Button type="submit" mr="auto">
-                  Save
+                  Lưu
                 </Button>
               </Stack>
             </Box>
           </InfoSection>
-          <InfoSection title="Contact Information">
+          <InfoSection title="Thông tin liên hệ">
             <Box p="xl">
               <Stack>
                 <TextInput
@@ -101,17 +108,9 @@ export function Profile(): JSX.Element | null {
                   defaultValue={profile.telecom?.find((t) => t.system === 'email')?.value}
                   disabled
                 />
-                <Stack gap={0}>
-                  <InputLabel htmlFor="address">Address</InputLabel>
-                  <AddressInput
-                    name="address"
-                    path="Patient.address"
-                    defaultValue={address}
-                    onChange={(address) => setAddress(address)}
-                  />
-                </Stack>
+                <AddressFields value={address} onChange={setAddress} />
                 <Button type="submit" mr="auto">
-                  Save
+                  Lưu
                 </Button>
               </Stack>
             </Box>

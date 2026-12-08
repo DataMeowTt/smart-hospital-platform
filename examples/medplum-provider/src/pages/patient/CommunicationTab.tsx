@@ -3,15 +3,17 @@
 import type { SearchRequest } from '@medplum/core';
 import { formatSearchQuery, getReferenceString, Operator } from '@medplum/core';
 import type { Communication } from '@medplum/fhirtypes';
-import { ThreadInbox } from '@medplum/react';
+import { ThreadInbox, useMedplum } from '@medplum/react';
 import type { JSX } from 'react';
 import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { usePatient } from '../../hooks/usePatient';
 import { normalizeCommunicationSearch } from '../../utils/communication-search';
+import { getPrimaryDoctorTag } from '../../utils/primary-doctor';
 
 export function CommunicationTab(): JSX.Element {
   const { patientId, messageId } = useParams();
+  const medplum = useMedplum();
   const navigate = useNavigate();
   const location = useLocation();
   const patient = usePatient();
@@ -86,6 +88,7 @@ export function CommunicationTab(): JSX.Element {
         onChange={onChange}
         inProgressUri={inProgressUri}
         completedUri={completedUri}
+        requiredTag={getPrimaryDoctorTag(medplum)}
       />
     </div>
   );

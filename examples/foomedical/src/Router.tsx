@@ -9,7 +9,9 @@ import { Provider } from './pages/account/Provider';
 import { CarePlanPage } from './pages/care-plan';
 import { ActionItem } from './pages/care-plan/ActionItem';
 import { ActionItems } from './pages/care-plan/ActionItems';
-import { GetCare } from './pages/GetCarePage';
+import { GetCarePage } from './pages/get-care';
+import { Appointments } from './pages/get-care/Appointments';
+import { BookAppointment } from './pages/get-care/BookAppointment';
 import { HealthRecord } from './pages/health-record';
 import { LabResult } from './pages/health-record/LabResult';
 import { LabResults } from './pages/health-record/LabResults';
@@ -27,6 +29,7 @@ import { ObservationPage } from './pages/ObservationPage';
 import { PatientIntakeQuestionnairePage } from './pages/PatientIntakeQuestionnairePage';
 import { QuestionnairePage } from './pages/QuestionnairePage';
 import { ScreeningQuestionnairePage } from './pages/ScreeningQuestionnairePage';
+import { SettingsPage } from './pages/SettingsPage';
 import { SignOutPage } from './pages/SignOutPage';
 import { SmartHealthLinksPage } from './pages/SmartHealthLinksPage';
 
@@ -59,7 +62,10 @@ export function Router(): JSX.Element {
         <Route path="action-items" element={<ActionItems />} />
         <Route path="action-items/:itemId" element={<ActionItem />} />
       </Route>
-      <Route path="get-care" element={<GetCare />} />
+      <Route path="get-care" element={<GetCarePage />}>
+        <Route index element={<BookAppointment />} />
+        <Route path="appointments" element={<Appointments />} />
+      </Route>
       <Route path="smart-health-links" element={<SmartHealthLinksPage />} />
       <Route path="account" element={<AccountPage />}>
         <Route index element={<Navigate replace to="/account/profile" />} />
@@ -67,6 +73,7 @@ export function Router(): JSX.Element {
         <Route path="provider" element={<Provider />} />
         <Route path="membership-and-billing" element={<MembershipAndBilling />} />
       </Route>
+      <Route path="settings" element={<SettingsPage />} />
       <Route path="signout" element={<SignOutPage />} />
     </Routes>
   );

@@ -10,3 +10,8 @@ body,
 .grecaptcha-badge {
   visibility: hidden;
 }
+
+/* Keep the header visible */
+.mantine-Notifications-root[data-position='top-right'] {
+  top: 68px;
+}

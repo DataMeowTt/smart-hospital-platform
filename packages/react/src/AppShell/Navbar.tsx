@@ -55,6 +55,7 @@ export interface NavbarProps {
   readonly pathname?: string;
   readonly searchParams?: URLSearchParams;
   readonly logo?: ReactNode;
+  readonly onLogoClick?: () => void;
   readonly menus?: NavbarMenu[];
   readonly navbarToggle: () => void;
   readonly closeNavbar: () => void;
@@ -102,10 +103,10 @@ export function Navbar(props: NavbarProps): JSX.Element {
           <MantineAppShell.Section px="xs" pt="xs" pb="4px">
             <UnstyledButton
               className={classes.logoButton}
-              onClick={props.navbarToggle}
-              aria-expanded={opened}
-              aria-controls="navbar"
-              aria-label="Medplum Logo"
+              onClick={props.onLogoClick ?? props.navbarToggle}
+              aria-expanded={props.onLogoClick ? undefined : opened}
+              aria-controls={props.onLogoClick ? undefined : 'navbar'}
+              aria-label={props.onLogoClick ? 'Home' : 'Medplum Logo'}
             >
               {props.logo}
             </UnstyledButton>

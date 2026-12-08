@@ -71,6 +71,7 @@ import { AuthenticatedRequestContext, tryGetRequestContext } from '../context';
 import { DatabaseMode } from '../database';
 import { getLogger } from '../logger';
 import { incrementCounter, recordHistogramValue } from '../otel/otel';
+import { applyPrimaryDoctorRules } from '../primarydoctor/rules';
 import {
   cleanupUserSubs,
   getUserActiveWebSocketSubscriptionCount,
@@ -1032,6 +1033,7 @@ export class Repository extends FhirRepository implements Disposable {
     };
 
     const result = { ...updated, meta: resultMeta };
+    await applyPrimaryDoctorRules(this, existing, result);
 
     const projectId = this.getProjectId(existing, updated);
     if (projectId) {
@@ -1372,6 +1374,7 @@ export class Repository extends FhirRepository implements Disposable {
         throw new OperationOutcomeError(forbidden);
       }
 
+      await applyPrimaryDoctorRules(this, resource, undefined);
       await preCommitValidation(this, resource, 'delete');
 
       await this.deleteCacheEntry(resourceType, id);

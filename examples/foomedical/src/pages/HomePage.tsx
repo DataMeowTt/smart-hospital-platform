@@ -1,254 +1,199 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import {
-  Anchor,
-  Avatar,
-  Badge,
-  Box,
-  Button,
-  Card,
-  Container,
-  Flex,
-  Grid,
-  Group,
-  Image,
-  Overlay,
-  Stack,
-  Text,
-  Title,
-  useMantineTheme,
-} from '@mantine/core';
+import { Anchor, Button, Container, Group, Title } from '@mantine/core';
 import { formatHumanName } from '@medplum/core';
 import type { Patient, Practitioner } from '@medplum/fhirtypes';
 import { useMedplumProfile } from '@medplum/react';
-import { IconChecklist, IconGift, IconSquareCheck } from '@tabler/icons-react';
+import {
+  IconArrowRight,
+  IconClipboardHeart,
+  IconClipboardText,
+  IconHeartbeat,
+  IconMessageCircle,
+  IconPill,
+  IconStethoscope,
+  IconTestPipe,
+  IconUserCircle,
+  IconVaccine,
+} from '@tabler/icons-react';
 import type { JSX } from 'react';
-import { useNavigate } from 'react-router';
-import DoctorImage from '../img/homePage/doctor.svg';
-import HealthRecordImage from '../img/homePage/health-record.svg';
+import { Link } from 'react-router';
 import HealthVisitImage from '../img/homePage/health-visit.jpg';
-import PharmacyImage from '../img/homePage/pharmacy.svg';
-import PillImage from '../img/homePage/pill.svg';
+import HeroImage from '../img/homePage/hero-hospital.png';
 import classes from './HomePage.module.css';
 
-const carouselItems = [
+const tasks = [
   {
-    img: <IconChecklist />,
-    title: 'Welcome to Foo Medical',
-    description:
-      'Lorem ipsum at porta donec ultricies ut, arcu morbi amet arcu ornare, curabitur pharetra magna tempus',
-    url: '/screening-questionnaire',
-    label: 'AHC HRSN Screening',
+    icon: IconClipboardText,
+    title: 'Thông tin trước khi khám',
+    description: 'Điền tiền sử bệnh, dị ứng và các thuốc bạn đang dùng.',
+    href: '/patient-intake-questionnaire',
   },
   {
-    img: <IconChecklist />,
-    title: 'Patient Intake Questionnaire',
-    description:
-      'Lorem ipsum at porta donec ultricies ut, arcu morbi amet arcu ornare, curabitur pharetra magna tempus',
-    url: '/patient-intake-questionnaire',
-    label: 'Start Form',
+    icon: IconClipboardHeart,
+    title: 'Khảo sát đời sống',
+    description: 'Trả lời vài câu hỏi về chỗ ở, bữa ăn và việc đi lại.',
+    href: '/screening-questionnaire',
   },
   {
-    img: <IconChecklist />,
-    title: 'Select a Doctor',
-    description:
-      'Lorem ipsum at porta donec ultricies ut, arcu morbi amet arcu ornare, curabitur pharetra magna tempus',
-    url: '/account/provider',
-    label: 'Choose a Primary Care Provider',
+    icon: IconStethoscope,
+    title: 'Bác sĩ chính',
+    description: 'Chọn một bác sĩ hiểu rõ tiền sử và theo dõi bạn lâu dài.',
+    href: '/account/provider',
   },
   {
-    img: <IconChecklist />,
-    title: 'Emergency Contact',
-    description:
-      'Lorem ipsum at porta donec ultricies ut, arcu morbi amet arcu ornare, curabitur pharetra magna tempus',
-    url: '/account',
-    label: 'Add emergency contact',
+    icon: IconUserCircle,
+    title: 'Thông tin cá nhân',
+    description: 'Kiểm tra ngày sinh và địa chỉ trong hồ sơ.',
+    href: '/account/profile',
   },
 ];
 
-const linkPages = [
+const records = [
   {
-    img: HealthRecordImage,
-    title: 'Health Record',
-    description: '',
-    href: '/health-record',
+    icon: IconTestPipe,
+    title: 'Kết quả xét nghiệm',
+    description: 'Xem từng chỉ số và khoảng tham chiếu.',
+    href: '/health-record/lab-results',
   },
   {
-    img: PillImage,
-    title: 'Request Prescription Renewal',
-    description: '',
+    icon: IconPill,
+    title: 'Đơn thuốc',
+    description: 'Xem các thuốc được kê và cách dùng.',
     href: '/health-record/medications',
   },
   {
-    img: PharmacyImage,
-    title: 'Preferred Pharmacy',
-    description: 'Walgreens D2866 1363 Divisadero St  DIVISADERO',
-    href: '#',
+    icon: IconVaccine,
+    title: 'Tiêm chủng',
+    description: 'Xem mũi đã tiêm và mũi sắp tới.',
+    href: '/health-record/vaccines',
+  },
+  {
+    icon: IconHeartbeat,
+    title: 'Chỉ số sức khỏe',
+    description: 'Theo dõi huyết áp, nhịp tim và cân nặng.',
+    href: '/health-record/vitals',
   },
 ];
 
-const recommendations = [
+const tips = [
   {
-    title: 'Get travel health recommendations',
-    description: 'Find out what vaccines and meds you need for your trip.',
+    title: 'Trước buổi khám',
+    description: 'Mang theo đơn thuốc đang dùng và kết quả xét nghiệm gần đây.',
   },
   {
-    title: 'Get FSA/HSA reimbursement',
-    description: 'Request a prescription for over-the-counter items.',
-  },
-  {
-    title: 'Request health record',
-    description: 'Get records sent to or from Foo Medical.',
+    title: 'Trước chuyến đi xa',
+    description: 'Hỏi bác sĩ về vắc xin và thuốc cần cho nơi bạn sắp đến.',
   },
 ];
+
+const heartbeat = 'h90 l10 -14 l10 14 h20 l8 10 l14 -70 l16 84 l10 -24 h22 l14 -18 l14 18 h72';
+const heartbeatLine = `M0 70 ${heartbeat} ${heartbeat} ${heartbeat} ${heartbeat}`;
 
 export function HomePage(): JSX.Element {
-  const navigate = useNavigate();
-  const theme = useMantineTheme();
   const profile = useMedplumProfile() as Patient | Practitioner;
   const profileName = profile.name ? formatHumanName(profile.name[0]) : '';
 
   return (
-    <Box bg="gray.0">
-      <Box className={classes.announcements}>
-        <span>
-          Announcements go here. <Anchor href="#">Include links if needed.</Anchor>
-        </span>
-      </Box>
-      <div className={classes.hero}>
-        <Overlay
-          gradient="linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.4) 40%)"
-          opacity={1}
-          zIndex={0}
-        />
-        <Container className={classes.heroContainer}>
+    <div className={classes.page}>
+      <div className={classes.progress} aria-hidden />
+
+      <section className={classes.hero}>
+        <div className={classes.heroText}>
           <Title className={classes.heroTitle}>
-            Hi <span className="text-teal-600">{profileName}</span>,<br /> we’re here to help
+            Chào {profileName},<br /> hôm nay bạn cần gì?
           </Title>
-          <Button size="xl" radius="xl" className={classes.heroButton}>
-            Get Care
-          </Button>
-        </Container>
-      </div>
-      <Box className={classes.callToAction}>
-        <Group justify="center">
-          <IconGift />
-          <p>Put calls to action here</p>
-          <Button variant="white" onClick={() => navigate('/Communication')?.catch(console.error)}>
-            Send Message
-          </Button>
-        </Group>
-      </Box>
-      <Box p="lg">
+          <Group mt="xl">
+            <Button component={Link} to="/get-care" size="lg" radius="xl" color="yellow.5" c="#0b3b36">
+              Đặt lịch khám
+            </Button>
+            <Button
+              component={Link}
+              to="/Communication"
+              size="lg"
+              radius="xl"
+              variant="white"
+              c="#0b3b36"
+              leftSection={<IconMessageCircle size={20} />}
+            >
+              Gửi tin nhắn
+            </Button>
+          </Group>
+          <p className={classes.notice}>
+            Nhớ mang theo giấy tờ tùy thân và thẻ bảo hiểm y tế khi đến khám. Trường hợp khẩn cấp, gọi{' '}
+            <Anchor href="tel:115" inherit fw={700} c="inherit" underline="always">
+              115
+            </Anchor>
+            .
+          </p>
+        </div>
+        <div className={classes.heroCapsule}>
+          <img src={HeroImage} alt="" />
+        </div>
+      </section>
+
+      <section className={classes.tasks}>
         <Container>
-          <Grid>
-            {carouselItems.map((item, index) => (
-              <Grid.Col key={`card-${index}`} span={3} pb={40}>
-                <Card shadow="md" radius="md" className={classes.card} p="xl">
-                  <IconSquareCheck />
-                  <Text size="lg" fw={500} mt="md">
-                    {item.title}
-                  </Text>
-                  <Text size="sm" color="dimmed" my="sm">
-                    {item.description}
-                  </Text>
-                  <Anchor href={item.url}>{item.label}</Anchor>
-                </Card>
-              </Grid.Col>
+          <Title order={2} className={classes.heading}>
+            Việc nên làm
+          </Title>
+          {tasks.map(({ icon: Icon, title, description, href }) => (
+            <Link key={href} to={href} className={classes.bar}>
+              <span className={classes.barIcon}>
+                <Icon size={32} stroke={1.6} />
+              </span>
+              <span className={classes.barText}>
+                <span className={classes.barTitle}>{title}</span>
+                <span>{description}</span>
+              </span>
+              <IconArrowRight className={classes.arrow} size={32} stroke={1.6} />
+            </Link>
+          ))}
+        </Container>
+      </section>
+
+      <section className={classes.records}>
+        <div className={classes.pinned}>
+          <Title order={2} className={classes.heading}>
+            Hồ sơ sức khỏe
+          </Title>
+          <div className={classes.track}>
+            {records.map(({ icon: Icon, title, description, href }) => (
+              <Link key={href} to={href} className={classes.record}>
+                <span className={classes.recordTitle}>{title}</span>
+                <span>{description}</span>
+                <Icon className={classes.recordIcon} size={150} stroke={1} />
+              </Link>
             ))}
-          </Grid>
-        </Container>
-      </Box>
-      <Box p="lg">
-        <Container>
-          <Card shadow="md" radius="md" className={classes.card} p="xl">
-            <IconSquareCheck />
-            <Text size="lg" fw={500} mt="md">
-              Better rest, better health
-            </Text>
-            <Text size="sm" color="dimmed" my="sm">
-              Lorem ipsum, dolor sit amet consectetur adipisicing elit. Maiores impedit perferendis suscipit eaque, iste
-              dolor cupiditate blanditiis ratione. Lorem ipsum, dolor sit amet consectetur adipisicing elit. Maiores
-              impedit perferendis suscipit eaque, iste dolor cupiditate blanditiis ratione.
-            </Text>
-            <Group>
-              <Button>Invite Friends</Button>
-            </Group>
-          </Card>
-        </Container>
-      </Box>
-      <Box p="lg">
-        <Container>
-          <Card shadow="md" radius="md" className={classes.card} p="xl">
-            <Flex>
-              <Image src={HealthVisitImage} m="-40px 30px -40px -40px" w="40%" />
-              <div>
-                <Badge color={theme.primaryColor} size="xl">
-                  Now available
-                </Badge>
-                <Text size="lg" fw={500} mt="md">
-                  Title
-                </Text>
-                <Text size="sm" color="dimmed" my="sm">
-                  Lorem ipsum, dolor sit amet consectetur adipisicing elit. Maiores impedit perferendis suscipit eaque,
-                  iste dolor cupiditate blanditiis ratione. Lorem ipsum, dolor sit amet consectetur adipisicing elit.
-                  Maiores impedit perferendis suscipit eaque, iste dolor cupiditate blanditiis ratione.
-                </Text>
-              </div>
-            </Flex>
-          </Card>
-        </Container>
-      </Box>
-      <Box p="lg">
-        <Container>
-          <Grid columns={3} pb="xl">
-            {linkPages.map((item, index) => (
-              <Grid.Col key={`card-${index}`} span={1}>
-                <Card shadow="md" radius="md" className={classes.card} p="xl">
-                  <Image src={item.img} w={80} />
-                  <Text size="lg" fw={500} mt="md">
-                    {item.title}
-                  </Text>
-                </Card>
-              </Grid.Col>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
-      <Box p="lg">
-        <Container>
-          <Grid columns={2} pb="xl">
-            <Grid.Col span={1}>
-              <Card shadow="md" radius="md" className={classes.card} p="xl">
-                <Group wrap="nowrap">
-                  <Avatar src={DoctorImage} size="xl" />
-                  <div>
-                    <Text fw={500}>Primary Care Provider</Text>
-                    <Text size="sm" color="dimmed" my="sm">
-                      Having a consistent, trusted provider can lead to better health.
-                    </Text>
-                    <Button onClick={() => navigate('/account/provider')?.catch(console.error)}>Choose Provider</Button>
-                  </div>
-                </Group>
-              </Card>
-            </Grid.Col>
-            <Grid.Col span={1}>
-              <Card shadow="md" radius="md" className={classes.card} p="xl">
-                <Stack>
-                  {recommendations.map((item, index) => (
-                    <div key={`recommendation-${index}`}>
-                      <Text fw={500}>{item.title}</Text>
-                      <Text size="sm" color="dimmed" my="sm">
-                        {item.description}
-                      </Text>
-                    </div>
-                  ))}
-                </Stack>
-              </Card>
-            </Grid.Col>
-          </Grid>
-        </Container>
-      </Box>
-    </Box>
+          </div>
+          <svg className={classes.heartbeat} viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden>
+            <path d={heartbeatLine} />
+            <path d={heartbeatLine} className={classes.heartbeatDone} />
+          </svg>
+        </div>
+      </section>
+
+      <section className={classes.booking}>
+        <img src={HealthVisitImage} alt="Đặt lịch khám trên điện thoại" className={classes.bookingImage} />
+        <div className={classes.bookingText}>
+          <Title order={2} className={classes.heading}>
+            Đặt lịch khám trực tuyến
+          </Title>
+          <p>Xem các khung giờ còn trống và chọn giờ phù hợp với bạn, ngay trên điện thoại.</p>
+          <Button component={Link} to="/get-care" size="lg" radius="xl">
+            Xem giờ trống
+          </Button>
+        </div>
+      </section>
+
+      <Container className={classes.tips}>
+        {tips.map((tip) => (
+          <div key={tip.title} className={classes.tip}>
+            <span className={classes.barTitle}>{tip.title}</span>
+            <span>{tip.description}</span>
+          </div>
+        ))}
+      </Container>
+    </div>
   );
 }

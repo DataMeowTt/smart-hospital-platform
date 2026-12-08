@@ -1,87 +1,58 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Anchor, Box, Stack, Text, Title, useMantineTheme } from '@mantine/core';
+import { Badge, Box, Button, Title } from '@mantine/core';
 import { formatDate, getReferenceString } from '@medplum/core';
 import type { Immunization, Patient } from '@medplum/fhirtypes';
 import { StatusBadge, useMedplum } from '@medplum/react';
-import { IconCalendar, IconMapPin } from '@tabler/icons-react';
+import { IconCalendar, IconVaccine } from '@tabler/icons-react';
 import type { JSX } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { InfoButton } from '../../components/InfoButton';
-import { InfoSection } from '../../components/InfoSection';
-import PillsImage from '../../img/pills.svg';
+import { InfoList } from '../../components/InfoList';
+import { PageBanner } from '../../components/PageBanner';
 
 export function Vaccines(): JSX.Element {
   const medplum = useMedplum();
+  const navigate = useNavigate();
   const patient = medplum.getProfile() as Patient;
   const vaccines = medplum.searchResources('Immunization', 'patient=' + getReferenceString(patient)).read();
   const today = new Date().toISOString();
-  const activeVaccines = vaccines.filter((v) => v.occurrenceDateTime && v.occurrenceDateTime > today);
-  const pastVaccines = vaccines.filter((v) => !v.occurrenceDateTime || v.occurrenceDateTime <= today);
+  const isUpcoming = (v: Immunization): boolean => !!v.occurrenceDateTime && v.occurrenceDateTime > today;
+
+  const renderVaccine = (vaccine: Immunization): JSX.Element => (
+    <InfoButton
+      key={vaccine.id}
+      icon={isUpcoming(vaccine) ? IconCalendar : IconVaccine}
+      title={vaccine.vaccineCode?.text}
+      description={[formatDate(vaccine.occurrenceDateTime), vaccine.location?.display].filter(Boolean).join(', ')}
+      badge={
+        isUpcoming(vaccine) && vaccine.status === 'not-done' ? (
+          <Badge size="lg" color="yellow.4" c="var(--brand-deep)">
+            sắp tiêm
+          </Badge>
+        ) : (
+          <StatusBadge status={vaccine.status} size="lg" />
+        )
+      }
+      onClick={() => navigate(`./${vaccine.id}`)?.catch(console.error)}
+    />
+  );
 
   return (
     <Box p="xl">
-      <Title mb="lg">Vaccines</Title>
-      <InfoSection title="Active upcoming vaccines">
-        {activeVaccines.length === 0 ? (
-          <Box p="xl" style={{ textAlign: 'center' }}>
-            <Stack align="center" w={500} m="auto">
-              <img src={PillsImage} width={160} height={160} />
-              <Title order={2} fw={900}>
-                No upcoming vaccines available
-              </Title>
-              <Text c="gray">
-                If you think you&apos;re missing upcoming vaccines that should be here, please{' '}
-                <Anchor href="#">contact our medical team</Anchor>.
-              </Text>
-            </Stack>
-          </Box>
-        ) : (
-          <VaccineList vaccines={activeVaccines} />
-        )}
-      </InfoSection>
-      {pastVaccines.length > 0 && (
-        <InfoSection title="Past vaccines">
-          <VaccineList vaccines={pastVaccines} />
-        </InfoSection>
-      )}
+      <PageBanner icon={IconVaccine} title="Tiêm chủng" description="Bạn thấy thiếu mũi tiêm nào?">
+        <Button component={Link} to="/Communication" variant="white" c="var(--brand-deep)">
+          Nhắn đội ngũ y tế
+        </Button>
+      </PageBanner>
+      <Title order={2} mb="md">
+        Mũi tiêm sắp tới
+      </Title>
+      <InfoList empty="Chưa có mũi tiêm nào sắp tới">{vaccines.filter(isUpcoming).map(renderVaccine)}</InfoList>
+      <Title order={2} mb="md">
+        Mũi đã tiêm
+      </Title>
+      <InfoList empty="Chưa có mũi tiêm nào">{vaccines.filter((v) => !isUpcoming(v)).map(renderVaccine)}</InfoList>
     </Box>
-  );
-}
-
-function VaccineList({ vaccines }: { vaccines: Immunization[] }): JSX.Element {
-  return (
-    <Stack gap={0}>
-      {vaccines.map((vaccine) => (
-        <Vaccine key={vaccine.id} vaccine={vaccine} />
-      ))}
-    </Stack>
-  );
-}
-
-function Vaccine({ vaccine }: { vaccine: Immunization }): JSX.Element {
-  const theme = useMantineTheme();
-  const navigate = useNavigate();
-  return (
-    <InfoButton onClick={() => navigate(`./${vaccine.id}`)?.catch(console.error)}>
-      <div>
-        <Text c={theme.primaryColor} fw={500} mb={8}>
-          {vaccine.vaccineCode?.text}
-        </Text>
-        <Text c="gray.6">
-          <IconMapPin size={16} style={{ marginRight: 4 }} />
-          {vaccine.location?.display}
-        </Text>
-      </div>
-      <div>
-        <StatusBadge status={vaccine.status} />
-        {vaccine.occurrenceDateTime && (
-          <Text c="gray.6">
-            <IconCalendar size={16} style={{ marginRight: 4 }} />
-            <time dateTime={vaccine.occurrenceDateTime}>{formatDate(vaccine.occurrenceDateTime)}</time>
-          </Text>
-        )}
-      </div>
-    </InfoButton>
   );
 }

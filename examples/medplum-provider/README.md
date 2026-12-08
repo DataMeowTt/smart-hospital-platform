@@ -19,7 +19,6 @@ The application will feature the following core workflows:
 - Visit documentation
 - Task creation and assignment
 - Appointment scheduling
-- Patient registration/onboarding
 - Lab orders
 - Ordering medications
 - Claim creation and billing

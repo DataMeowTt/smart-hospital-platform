@@ -1,0 +1,7 @@
+/* Colours shared by the signed-in pages */
+:root {
+  --brand-deep: #0b3b36;
+  --brand-green: #087f5b;
+  --brand-mint: #c9efe0;
+  --brand-sun: #ffd45e;
+}

@@ -11,6 +11,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { usePharmacyDialog } from '../../components/pharmacy/usePharmacyDialog';
 import { useNewInUrl } from '../../hooks/useNewInUrl';
 import { normalizeCommunicationSearch } from '../../utils/communication-search';
+import { getPrimaryDoctorTag } from '../../utils/primary-doctor';
 import { usePatientActionsMenu } from '../patient/usePatientActionsMenu';
 import classes from './MessagesPage.module.css';
 /**
@@ -122,6 +123,7 @@ export function MessagesPage(): JSX.Element {
         inProgressUri={inProgressUri}
         completedUri={completedUri}
         uploadEnabled={true}
+        requiredTag={getPrimaryDoctorTag(medplum)}
       />
     </div>
   );

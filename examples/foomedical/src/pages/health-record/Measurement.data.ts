@@ -1,12 +1,17 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
+
 export interface ObservationType {
   id: string;
   code: string;
   title: string;
+  /** Standard English name saved in the patient record. */
+  recordName: string;
   description: string;
   chartDatasets: {
     label: string;
+    /** Standard English name saved in the patient record. */
+    recordName: string;
     code?: string;
     unit: string;
     backgroundColor: string;
@@ -14,8 +19,8 @@ export interface ObservationType {
   }[];
 }
 
-const backgroundColor = 'rgba(29, 112, 214, 0.7)';
-const borderColor = 'rgba(29, 112, 214, 1)';
+const backgroundColor = 'rgba(8, 127, 91, 0.7)';
+const borderColor = 'rgba(8, 127, 91, 1)';
 const secondBackgroundColor = 'rgba(255, 119, 0, 0.7)';
 const secondBorderColor = 'rgba(255, 119, 0, 1)';
 
@@ -23,19 +28,22 @@ export const measurementsMeta: Record<string, ObservationType> = {
   'blood-pressure': {
     id: 'blood-pressure',
     code: '85354-9',
-    title: 'Blood Pressure',
+    title: 'Huyết áp',
+    recordName: 'Blood Pressure',
     description:
-      'Your blood pressure is the pressure exerted on the walls of your blood vessels. When this pressure is high, it can damage your blood vessels and increase your risk for a heart attack or stroke. We measure your blood pressure periodically to make sure it is not staying high. Hypertention is a condition that refers to consistantly high blood pressure.',
+      'Huyết áp là áp lực của máu lên thành mạch. Khi áp lực này cao, nó có thể làm tổn thương mạch máu và tăng nguy cơ nhồi máu cơ tim hoặc đột quỵ. Chúng tôi đo huyết áp định kỳ để chắc chắn huyết áp của bạn không ở mức cao kéo dài. Tình trạng huyết áp cao kéo dài được gọi là tăng huyết áp.',
     chartDatasets: [
       {
-        label: 'Diastolic',
+        label: 'Tâm trương',
+        recordName: 'Diastolic',
         code: '8462-4',
         unit: 'mm[Hg]',
         backgroundColor: secondBackgroundColor,
         borderColor: secondBorderColor,
       },
       {
-        label: 'Systolic',
+        label: 'Tâm thu',
+        recordName: 'Systolic',
         code: '8480-6',
         unit: 'mm[Hg]',
         backgroundColor,
@@ -46,11 +54,13 @@ export const measurementsMeta: Record<string, ObservationType> = {
   'body-temperature': {
     id: 'body-temperature',
     code: '8310-5',
-    title: 'Body Temperature',
-    description: 'Your body temperature values',
+    title: 'Nhiệt độ cơ thể',
+    recordName: 'Body Temperature',
+    description: 'Các lần đo nhiệt độ cơ thể của bạn',
     chartDatasets: [
       {
-        label: 'Body Temperature',
+        label: 'Nhiệt độ cơ thể',
+        recordName: 'Body Temperature',
         unit: 'C',
         backgroundColor,
         borderColor,
@@ -60,12 +70,14 @@ export const measurementsMeta: Record<string, ObservationType> = {
   height: {
     id: 'height',
     code: '8302-2',
-    title: 'Height',
-    description: 'Your height values',
+    title: 'Chiều cao',
+    recordName: 'Height',
+    description: 'Các lần đo chiều cao của bạn',
     chartDatasets: [
       {
-        label: 'Height',
-        unit: 'in',
+        label: 'Chiều cao',
+        recordName: 'Height',
+        unit: 'cm',
         backgroundColor,
         borderColor,
       },
@@ -74,11 +86,13 @@ export const measurementsMeta: Record<string, ObservationType> = {
   'respiratory-rate': {
     id: 'respiratory-rate',
     code: '9279-1',
-    title: 'Respiratory Rate',
-    description: 'Your respiratory rate values',
+    title: 'Nhịp thở',
+    recordName: 'Respiratory Rate',
+    description: 'Các lần đo nhịp thở của bạn',
     chartDatasets: [
       {
-        label: 'Respiratory Rate',
+        label: 'Nhịp thở',
+        recordName: 'Respiratory Rate',
         unit: 'breaths/minute',
         backgroundColor,
         borderColor,
@@ -88,11 +102,13 @@ export const measurementsMeta: Record<string, ObservationType> = {
   'heart-rate': {
     id: 'heart-rate',
     code: '8867-4',
-    title: 'Heart Rate',
-    description: 'Your heart rate values',
+    title: 'Nhịp tim',
+    recordName: 'Heart Rate',
+    description: 'Các lần đo nhịp tim của bạn',
     chartDatasets: [
       {
-        label: 'Heart Rate',
+        label: 'Nhịp tim',
+        recordName: 'Heart Rate',
         unit: 'beats/minute',
         backgroundColor,
         borderColor,
@@ -102,12 +118,14 @@ export const measurementsMeta: Record<string, ObservationType> = {
   weight: {
     id: 'weight',
     code: '29463-7',
-    title: 'Weight',
-    description: 'Your weight values',
+    title: 'Cân nặng',
+    recordName: 'Weight',
+    description: 'Các lần đo cân nặng của bạn',
     chartDatasets: [
       {
-        label: 'Weight',
-        unit: 'lbs',
+        label: 'Cân nặng',
+        recordName: 'Weight',
+        unit: 'kg',
         backgroundColor,
         borderColor,
       },

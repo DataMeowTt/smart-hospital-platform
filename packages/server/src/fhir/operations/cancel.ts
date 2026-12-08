@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import type { WithId } from '@medplum/core';
 import { allOk, badRequest, OperationOutcomeError } from '@medplum/core';
 import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { Appointment, CodeableConcept } from '@medplum/fhirtypes';
 import { getAuthenticatedContext } from '../../context';
 import { withPaths } from '../../util/withpath';
+import type { Repository } from '../repo';
 import { makeOperationDefinition } from './definitions';
 import { buildOutputParameters, parseInputParameters } from './utils/parameters';
 import { assertAllLoaded } from './utils/scheduling';
@@ -41,7 +43,24 @@ export async function appointmentCancelHandler(req: FhirRequest): Promise<FhirRe
   const params = parseInputParameters<CancelParameters>(cancelOperation, req);
   const appointmentId = req.params.id;
 
-  const updatedAppointment = await ctx.repo.withTransaction(
+  const updatedAppointment = await cancelAppointment(ctx.repo, appointmentId, params.cancelationReason);
+
+  return [allOk, buildOutputParameters(cancelOperation, updatedAppointment)];
+}
+
+/**
+ * Cancels an appointment and frees its slots.
+ * @param repo - The repository to use.
+ * @param appointmentId - The appointment id.
+ * @param cancelationReason - Optional reason.
+ * @returns The cancelled appointment.
+ */
+export async function cancelAppointment(
+  repo: Repository,
+  appointmentId: string,
+  cancelationReason?: CodeableConcept
+): Promise<WithId<Appointment>> {
+  return repo.withTransaction(
     async (txRepo) => {
       const appointment = await txRepo.readResource<Appointment>('Appointment', appointmentId);
       const slots = await txRepo
@@ -54,8 +73,8 @@ export async function appointmentCancelHandler(req: FhirRequest): Promise<FhirRe
       }
 
       appointment.status = 'cancelled';
-      if (params.cancelationReason) {
-        appointment.cancelationReason = params.cancelationReason;
+      if (cancelationReason) {
+        appointment.cancelationReason = cancelationReason;
       }
 
       const updatedAppointment = await txRepo.updateResource(appointment);
@@ -68,6 +87,4 @@ export async function appointmentCancelHandler(req: FhirRequest): Promise<FhirRe
       serializable: true,
     }
   );
-
-  return [allOk, buildOutputParameters(cancelOperation, updatedAppointment)];
 }

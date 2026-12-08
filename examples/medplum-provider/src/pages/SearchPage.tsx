@@ -8,6 +8,7 @@ import { Loading, SearchControl, useMedplum } from '@medplum/react';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { showErrorNotification } from '../utils/notifications';
 import { useResourceType } from './resource/useResourceType';
 import classes from './SearchPage.module.css';
 
@@ -16,6 +17,7 @@ export function SearchPage(): JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
   const [search, setSearch] = useState<SearchRequest>();
+  const [deleteCount, setDeleteCount] = useState(0);
 
   useEffect(() => {
     const parsedSearch = parseSearchRequest(location.pathname + location.search);
@@ -37,6 +39,18 @@ export function SearchPage(): JSX.Element {
 
   useResourceType(search?.resourceType, { onInvalidResourceType: () => navigate('..')?.catch(console.error) });
 
+  async function deletePatients(ids: string[]): Promise<void> {
+    if (ids.length === 0 || !window.confirm(`Are you sure you want to delete ${ids.length} selected patient(s)?`)) {
+      return;
+    }
+    const results = await Promise.allSettled(ids.map((id) => medplum.deleteResource('Patient', id)));
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure) {
+      showErrorNotification(failure.reason);
+    }
+    setDeleteCount((count) => count + 1);
+  }
+
   if (!search?.resourceType || !search.fields || search.fields.length === 0) {
     return <Loading />;
   }
@@ -44,6 +58,8 @@ export function SearchPage(): JSX.Element {
   return (
     <Paper shadow="xs" m="xs" p="xs" className={classes.paper}>
       <SearchControl
+        // Remount to clear the selection after a delete or when the resource type changes
+        key={`${search.resourceType}-${deleteCount}`}
         checkboxesEnabled={true}
         search={search}
         onClick={(e) => navigate(getResourceUrl(e.resource))?.catch(console.error)}
@@ -54,6 +70,7 @@ export function SearchPage(): JSX.Element {
         onChange={(e) => {
           navigate(`/${search.resourceType}${formatSearchQuery(e.definition)}`)?.catch(console.error);
         }}
+        onDelete={search.resourceType === 'Patient' ? deletePatients : undefined}
       />
     </Paper>
   );

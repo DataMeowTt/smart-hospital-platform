@@ -8,8 +8,13 @@ const lineChartOptions = {
   responsive: true,
   scales: {
     y: {
-      min: 0,
+      // Leave room above and below, so that small changes do not look dramatic
+      grace: '100%',
     },
+  },
+  elements: {
+    line: { tension: 0.35, borderWidth: 4 },
+    point: { radius: 6, hoverRadius: 9 },
   },
   plugins: {
     legend: {

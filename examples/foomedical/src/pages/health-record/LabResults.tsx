@@ -1,40 +1,42 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Box, Stack, Text, Title, useMantineTheme } from '@mantine/core';
+import { Box } from '@mantine/core';
 import { formatDate, getReferenceString } from '@medplum/core';
 import type { Patient } from '@medplum/fhirtypes';
 import { useMedplum } from '@medplum/react';
-import { IconChevronRight } from '@tabler/icons-react';
+import { IconTestPipe } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useNavigate } from 'react-router';
 import { InfoButton } from '../../components/InfoButton';
-import { InfoSection } from '../../components/InfoSection';
+import { InfoList } from '../../components/InfoList';
+import { PageBanner } from '../../components/PageBanner';
 
 export function LabResults(): JSX.Element {
-  const theme = useMantineTheme();
   const navigate = useNavigate();
   const medplum = useMedplum();
   const patient = medplum.getProfile() as Patient;
-  const reports = medplum.searchResources('DiagnosticReport', 'subject=' + getReferenceString(patient)).read();
+  const reports = medplum
+    .searchResources('DiagnosticReport', `subject=${getReferenceString(patient)}&_sort=-date`)
+    .read();
 
   return (
     <Box p="xl">
-      <Title mb="lg">Lab Results</Title>
-      <InfoSection title="Lab Results">
-        <Stack gap={0}>
-          {reports.map((report) => (
-            <InfoButton key={report.id} onClick={() => navigate(`./${report.id}`)?.catch(console.error)}>
-              <div>
-                <Text fw={500} mb={4}>
-                  {formatDate(report.meta?.lastUpdated as string)}
-                </Text>
-                <Text>{report.code?.text}</Text>
-              </div>
-              <IconChevronRight color={theme.colors.gray[5]} />
-            </InfoButton>
-          ))}
-        </Stack>
-      </InfoSection>
+      <PageBanner
+        icon={IconTestPipe}
+        title="Kết quả xét nghiệm"
+        description="Chọn một kết quả để xem từng chỉ số và khoảng tham chiếu."
+      />
+      <InfoList empty="Chưa có kết quả xét nghiệm nào">
+        {reports.map((report) => (
+          <InfoButton
+            key={report.id}
+            icon={IconTestPipe}
+            title={report.code?.text}
+            description={formatDate(report.effectiveDateTime ?? report.issued ?? report.meta?.lastUpdated)}
+            onClick={() => navigate(`./${report.id}`)?.catch(console.error)}
+          />
+        ))}
+      </InfoList>
     </Box>
   );
 }

@@ -30,7 +30,7 @@ export function SideMenu(props: SideMenuProps): JSX.Element {
           </NavLink>
           {item.subMenu?.map((subItem) => (
             <div key={subItem.href} style={{ paddingLeft: 20 }}>
-              <NavLink to={subItem.href} className={classes.link}>
+              <NavLink to={subItem.href} className={({ isActive }) => cx(classes.link, isActive && classes.linkActive)}>
                 <span>{subItem.name}</span>
               </NavLink>
             </div>

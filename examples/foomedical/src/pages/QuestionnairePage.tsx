@@ -28,8 +28,8 @@ export function QuestionnairePage(): JSX.Element {
         .then(() => {
           showNotification({
             icon: <IconCircleCheck />,
-            title: 'Success',
-            message: 'Answers recorded',
+            title: 'Thành công',
+            message: 'Đã lưu câu trả lời',
           });
           navigate('/health-record/questionnaire-responses/')?.catch(console.error);
           window.scrollTo(0, 0);
@@ -38,7 +38,7 @@ export function QuestionnairePage(): JSX.Element {
           showNotification({
             color: 'red',
             icon: <IconCircleOff />,
-            title: 'Error',
+            title: 'Lỗi',
             message: normalizeErrorString(err),
           });
         });
@@ -52,7 +52,7 @@ export function QuestionnairePage(): JSX.Element {
 
   return (
     <Document width={800}>
-      <QuestionnaireForm questionnaire={questionnaire} onSubmit={handleOnSubmit} />
+      <QuestionnaireForm submitButtonText="Gửi" questionnaire={questionnaire} onSubmit={handleOnSubmit} />
     </Document>
   );
 }

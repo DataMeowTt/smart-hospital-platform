@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router';
 import { App } from './App';
 import { getConfig } from './config';
+import { startVietnamese } from './i18n/translate';
 import './index.css';
 
 export async function initApp(): Promise<void> {
@@ -58,7 +59,7 @@ export async function initApp(): Promise<void> {
     <StrictMode>
       <MedplumProvider medplum={medplum} navigate={navigate}>
         <MantineProvider theme={theme}>
-          <Notifications position="bottom-right" />
+          <Notifications position="bottom-right" containerWidth={340} />
           <RouterProvider router={router} />
         </MantineProvider>
       </MedplumProvider>
@@ -67,5 +68,6 @@ export async function initApp(): Promise<void> {
 }
 
 if (process.env.NODE_ENV !== 'test') {
+  startVietnamese();
   initApp().catch(console.error);
 }

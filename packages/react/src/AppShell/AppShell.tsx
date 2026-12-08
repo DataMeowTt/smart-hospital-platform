@@ -24,6 +24,8 @@ export type { AppShellAnnouncement } from './AnnouncementBanners';
 
 export interface AppShellProps {
   readonly logo: ReactNode;
+  /** Optional logo click handler for layout v2. By default, clicking the logo toggles the navbar. */
+  readonly onLogoClick?: () => void;
   readonly pathname?: string;
   readonly searchParams?: URLSearchParams;
   readonly headerSearchDisabled?: boolean;
@@ -116,6 +118,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     navbarComponent = profile ? (
       <Navbar
         logo={props.logo}
+        onLogoClick={props.onLogoClick}
         pathname={props.pathname}
         searchParams={props.searchParams}
         menus={props.menus}

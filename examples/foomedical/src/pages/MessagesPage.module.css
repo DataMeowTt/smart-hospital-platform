@@ -3,6 +3,77 @@
   flex-direction: column;
   align-items: stretch;
   height: calc(100vh - var(--app-shell-header-height, 0));
+  padding: 24px 28px 28px;
   overflow: hidden;
   flex: 1;
+  background-color: light-dark(#e6f7f0, var(--mantine-color-body));
+
+  & > :first-child {
+    flex: none;
+    margin-bottom: 20px;
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    padding: 0;
+
+    & > :first-child {
+      display: none;
+    }
+  }
+
+  & :global(.mantine-Button-root) {
+    border-radius: 999px;
+  }
+
+  /* The library draws its "new message" button in blue */
+  & :global(.mantine-ActionIcon-root[data-variant='filled']) {
+    --ai-bg: var(--brand-green) !important;
+    --ai-hover: var(--brand-deep) !important;
+  }
+}
+
+.inbox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 32px;
+  background-color: var(--mantine-color-body);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    border-radius: 0;
+  }
+}
+
+.chats {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    flex-direction: column;
+  }
+}
+
+.chatList {
+  flex: none;
+  width: 300px;
+  padding: 20px 8px;
+  border-right: 1px solid var(--mantine-color-default-border);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    width: 100%;
+    max-height: 35%;
+    border-right: 0;
+    border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }

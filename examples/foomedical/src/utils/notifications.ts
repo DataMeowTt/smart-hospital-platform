@@ -9,7 +9,7 @@ export const showErrorNotification = (err: unknown): void => {
   notifications.show({
     color: 'red',
     icon: React.createElement(IconCircleOff),
-    title: 'Error',
+    title: 'Lỗi',
     message: normalizeErrorString(err),
   });
 };

@@ -42,8 +42,8 @@ export function SmartHealthLinksPage(): JSX.Element {
   const medplum = useMedplum();
   const patient = medplum.getProfile() as WithId<Patient>;
   const [mode, setMode] = useState<SmartHealthLinkMode>('direct');
-  const [label, setLabel] = useState('FooMedical patient share');
-  const [recipient, setRecipient] = useState('Verona Health System');
+  const [label, setLabel] = useState('Chia sẻ hồ sơ Foo Medical');
+  const [recipient, setRecipient] = useState('');
   const [passcode, setPasscode] = useState('');
   const [includeQrCode, setIncludeQrCode] = useState(true);
   const [generated, setGenerated] = useState<GeneratedSmartHealthLink>();
@@ -172,14 +172,14 @@ export function SmartHealthLinksPage(): JSX.Element {
       <Stack gap="lg">
         <Group justify="space-between" align="start">
           <div>
-            <Title order={2}>SMART Health Links</Title>
+            <Title order={2}>Chia sẻ hồ sơ (SMART Health Links)</Title>
             <Text c="dimmed" mt={4}>
-              Generate and resolve patient share links for {patient.name?.[0]?.given?.[0] ?? 'this patient'}.
+              Tạo và kiểm tra liên kết chia sẻ hồ sơ của {patient.name?.[0]?.given?.[0] ?? 'bạn'}.
             </Text>
           </div>
           {generated && (
             <Badge size="lg" variant="light" color={generated.payload.flag === 'U' ? 'teal' : 'blue'}>
-              {generated.payload.flag === 'U' ? 'Direct' : 'Manifest'}
+              {generated.payload.flag === 'U' ? 'Trực tiếp' : 'Có bảo vệ'}
             </Badge>
           )}
         </Group>
@@ -198,24 +198,29 @@ export function SmartHealthLinksPage(): JSX.Element {
                   value={mode}
                   onChange={(value) => setMode(value as SmartHealthLinkMode)}
                   data={[
-                    { value: 'direct', label: 'Direct' },
-                    { value: 'manifest', label: 'Manifest' },
+                    { value: 'direct', label: 'Trực tiếp' },
+                    { value: 'manifest', label: 'Có bảo vệ' },
                   ]}
                 />
-                <TextInput label="Label" value={label} onChange={(event) => setLabel(event.currentTarget.value)} />
                 <TextInput
-                  label="Recipient"
+                  label="Tên liên kết"
+                  value={label}
+                  onChange={(event) => setLabel(event.currentTarget.value)}
+                />
+                <TextInput
+                  label="Người nhận"
+                  placeholder="Tên bệnh viện hoặc bác sĩ"
                   value={recipient}
                   onChange={(event) => setRecipient(event.currentTarget.value)}
                 />
                 <PasswordInput
-                  label="Passcode"
+                  label="Mã bảo vệ"
                   value={passcode}
                   disabled={mode === 'direct'}
                   onChange={(event) => setPasscode(event.currentTarget.value)}
                 />
                 <Checkbox
-                  label="Include QR code"
+                  label="Kèm mã QR"
                   checked={includeQrCode}
                   onChange={(event) => setIncludeQrCode(event.currentTarget.checked)}
                 />
@@ -225,7 +230,7 @@ export function SmartHealthLinksPage(): JSX.Element {
                     loading={loading === 'generate'}
                     onClick={() => generateLink()}
                   >
-                    Generate
+                    Tạo liên kết
                   </Button>
                 </Group>
               </Stack>
@@ -236,12 +241,12 @@ export function SmartHealthLinksPage(): JSX.Element {
             <Card withBorder radius="md" p="lg">
               <Stack>
                 <Group justify="space-between">
-                  <Title order={4}>Generated Link</Title>
+                  <Title order={4}>Liên kết đã tạo</Title>
                   {generated && (
                     <CopyButton value={generated.shlink}>
                       {({ copied, copy }) => (
                         <Button variant="subtle" leftSection={<IconCopy size={16} />} onClick={copy}>
-                          {copied ? 'Copied' : 'Copy'}
+                          {copied ? 'Đã sao chép' : 'Sao chép'}
                         </Button>
                       )}
                     </CopyButton>
@@ -257,19 +262,19 @@ export function SmartHealthLinksPage(): JSX.Element {
                           <Table.Td>{generated.payload.url}</Table.Td>
                         </Table.Tr>
                         <Table.Tr>
-                          <Table.Th>Flag</Table.Th>
-                          <Table.Td>{generated.payload.flag ?? 'none'}</Table.Td>
+                          <Table.Th>Cờ</Table.Th>
+                          <Table.Td>{generated.payload.flag ?? 'không có'}</Table.Td>
                         </Table.Tr>
                         <Table.Tr>
-                          <Table.Th>Expires</Table.Th>
+                          <Table.Th>Hết hạn</Table.Th>
                           <Table.Td>
                             {generated.payload.exp
-                              ? new Date(generated.payload.exp * 1000).toLocaleString()
-                              : 'No expiration'}
+                              ? new Date(generated.payload.exp * 1000).toLocaleString('vi-VN')
+                              : 'Không hết hạn'}
                           </Table.Td>
                         </Table.Tr>
                         <Table.Tr>
-                          <Table.Th>Version</Table.Th>
+                          <Table.Th>Phiên bản</Table.Th>
                           <Table.Td>{generated.payload.v}</Table.Td>
                         </Table.Tr>
                       </Table.Tbody>
@@ -282,7 +287,7 @@ export function SmartHealthLinksPage(): JSX.Element {
                         loading={loading === 'retrieve'}
                         onClick={retrievePublicPayload}
                       >
-                        Retrieve Public Payload
+                        Thử mở liên kết
                       </Button>
                       <Button
                         variant="light"
@@ -290,12 +295,12 @@ export function SmartHealthLinksPage(): JSX.Element {
                         loading={loading === 'resolve'}
                         onClick={resolveLink}
                       >
-                        Resolve Server Side
+                        Kiểm tra trên máy chủ
                       </Button>
                     </Group>
                   </>
                 ) : (
-                  <Text c="dimmed">No link generated.</Text>
+                  <Text c="dimmed">Chưa có liên kết nào.</Text>
                 )}
               </Stack>
             </Card>
@@ -305,14 +310,14 @@ export function SmartHealthLinksPage(): JSX.Element {
         <Grid>
           <Grid.Col span={{ base: 12, md: 6 }}>
             <Card withBorder radius="md" p="lg">
-              <Title order={4}>Public Retrieval Result</Title>
+              <Title order={4}>Kết quả mở liên kết</Title>
               <Divider my="sm" />
               <JsonInput autosize minRows={8} value={retrievalResult} readOnly />
             </Card>
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 6 }}>
             <Card withBorder radius="md" p="lg">
-              <Title order={4}>Resolve Result</Title>
+              <Title order={4}>Kết quả kiểm tra</Title>
               <Divider my="sm" />
               <JsonInput autosize minRows={8} value={resolveResult} readOnly />
             </Card>

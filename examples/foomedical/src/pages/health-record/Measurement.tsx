@@ -1,34 +1,36 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Alert, Box, Button, Group, Modal, NumberInput, Stack, Table, Title } from '@mantine/core';
+import { Alert, Box, Button, Group, Modal, NumberInput, Stack, Table } from '@mantine/core';
 import { createReference, formatDate, formatDateTime, formatObservationValue, getReferenceString } from '@medplum/core';
 import type { Observation, ObservationComponent, Patient } from '@medplum/fhirtypes';
-import { Document, Form, useMedplum } from '@medplum/react';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { Form, useMedplum } from '@medplum/react';
+import { IconAlertCircle, IconHeartbeat } from '@tabler/icons-react';
 import type { ChartData, ChartDataset } from 'chart.js';
 import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { useParams } from 'react-router';
+import { InfoSection } from '../../components/InfoSection';
 import { LineChart } from '../../components/LineChart';
+import { PageBanner } from '../../components/PageBanner';
 import { measurementsMeta } from './Measurement.data';
 
 export function Measurement(): JSX.Element | null {
   const { measurementId } = useParams();
-  const { code, title, description, chartDatasets } = measurementsMeta[measurementId as string];
+  const { code, title, recordName, description, chartDatasets } = measurementsMeta[measurementId as string];
   const medplum = useMedplum();
   const patient = medplum.getProfile() as Patient;
   const [modalOpen, setModalOpen] = useState(false);
   const [chartData, setChartData] = useState<ChartData<'line', number[]>>();
 
   const observations = medplum
-    .searchResources('Observation', `code=${code}&patient=${getReferenceString(patient)}`)
+    .searchResources('Observation', `code=${code}&patient=${getReferenceString(patient)}&_sort=-date`)
     .read();
 
   useEffect(() => {
     if (observations) {
       const labels: string[] = [];
       const datasets: ChartDataset<'line', number[]>[] = chartDatasets.map((item) => ({ ...item, data: [] }));
-      for (const obs of observations) {
+      for (const obs of [...observations].reverse()) {
         labels.push(formatDate(obs.effectiveDateTime));
         if (chartDatasets.length === 1) {
           datasets[0].data.push(obs.valueQuantity?.value as number);
@@ -54,11 +56,11 @@ export function Measurement(): JSX.Element | null {
         coding: [
           {
             code,
-            display: title,
+            display: recordName,
             system: 'http://loinc.org',
           },
         ],
-        text: title,
+        text: recordName,
       },
     };
 
@@ -74,12 +76,12 @@ export function Measurement(): JSX.Element | null {
         code: {
           coding: [
             {
-              code: '8462-4',
-              display: 'Diastolic Blood Pressure',
+              code: item.code,
+              display: `${item.recordName} Blood Pressure`,
               system: 'http://loinc.org',
             },
           ],
-          text: item.label,
+          text: item.recordName,
         },
         valueQuantity: {
           value: Number.parseFloat(formData[item.label]),
@@ -97,23 +99,24 @@ export function Measurement(): JSX.Element | null {
   }
 
   return (
-    <Document>
-      <Group justify="space-between" mb="xl">
-        <Title order={1}>{title}</Title>
-        <Button onClick={() => setModalOpen(true)}>Add Measurement</Button>
-      </Group>
-      {chartData && <LineChart chartData={chartData} />}
+    <Box p="xl">
+      <PageBanner icon={IconHeartbeat} title={title}>
+        <Button variant="white" c="var(--brand-deep)" onClick={() => setModalOpen(true)}>
+          Thêm lần đo
+        </Button>
+      </PageBanner>
+      <InfoSection>{chartData && <LineChart chartData={chartData} />}</InfoSection>
       <Box my="xl">
-        <Alert icon={<IconAlertCircle size={16} />} title="What is this measurement?" color="gray" radius="md">
+        <Alert icon={<IconAlertCircle size={16} />} title="Chỉ số này là gì?" color="teal" radius={32} p="xl">
           {description}
         </Alert>
       </Box>
-      {observations?.length && (
-        <Table>
+      {observations.length > 0 && (
+        <Table verticalSpacing="md" fz="1rem">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Date</Table.Th>
-              <Table.Th>Your Value</Table.Th>
+              <Table.Th>Ngày</Table.Th>
+              <Table.Th>Kết quả</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -135,11 +138,13 @@ export function Measurement(): JSX.Element | null {
               ))}
             </Group>
             <Group justify="flex-end">
-              <Button type="submit">Add</Button>
+              <Button type="submit" radius="xl">
+                Thêm
+              </Button>
             </Group>
           </Stack>
         </Form>
       </Modal>
-    </Document>
+    </Box>
   );
 }

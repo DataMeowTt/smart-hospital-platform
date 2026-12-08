@@ -52,6 +52,7 @@ const prefixes = [
   '/.well-known/',
   '/admin/',
   '/auth/',
+  '/booking',
   '/cds-services',
   '/dicomweb/',
   '/email/',
@@ -63,6 +64,7 @@ const prefixes = [
   '/api/hub',
   '/oauth2/',
   '/keyvalue/',
+  '/primary-doctor',
   '/shl/',
   '/storage/',
 ];

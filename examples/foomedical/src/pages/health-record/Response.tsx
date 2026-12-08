@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Box, Paper, Stack, Title } from '@mantine/core';
+import { Box, Stack, Title } from '@mantine/core';
 import type { TitleOrder } from '@mantine/core';
-import { formatDate } from '@medplum/core';
+import { formatDate, formatDateTime } from '@medplum/core';
 import type { QuestionnaireResponseItem, QuestionnaireResponseItemAnswer } from '@medplum/fhirtypes';
 import { CodeableConceptDisplay, QuantityDisplay, RangeDisplay, useMedplum } from '@medplum/react';
+import { IconClipboardText } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useParams } from 'react-router';
+import { InfoSection } from '../../components/InfoSection';
+import { PageBanner } from '../../components/PageBanner';
 
 export function Response(): JSX.Element {
   const medplum = useMedplum();
@@ -17,13 +20,18 @@ export function Response(): JSX.Element {
 
   return (
     <Box p="xl">
-      <Paper>
+      <PageBanner
+        icon={IconClipboardText}
+        title="Câu trả lời của bạn"
+        description={formatDateTime(questionnaireResponse?.authored)}
+      />
+      <InfoSection>
         <Stack>
           {items.map((item) => (
             <ItemDisplay key={item.id} item={item} order={4} />
           ))}
         </Stack>
-      </Paper>
+      </InfoSection>
     </Box>
   );
 }
@@ -76,7 +84,7 @@ function AnswerDisplay({ answer }: AnswerDisplayProps): JSX.Element {
     case 'valueDateTime':
       return <p>{formatDate(value)}</p>;
     case 'valueBoolean':
-      return <p>{value ? 'True' : 'False'}</p>;
+      return <p>{value ? 'Có' : 'Không'}</p>;
     default:
       return <p>{value.toString()}</p>;
   }

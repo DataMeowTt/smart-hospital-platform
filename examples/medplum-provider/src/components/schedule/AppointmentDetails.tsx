@@ -244,6 +244,13 @@ export function AppointmentDetails(props: { appointment: WithId<Appointment> }):
             ))}
           </>
         )}
+
+        {props.appointment.reasonCode?.[0]?.text && (
+          <>
+            <dt>Reason</dt>
+            <dd>{props.appointment.reasonCode[0].text}</dd>
+          </>
+        )}
       </dl>
 
       <Divider />

@@ -241,6 +241,49 @@ describe('SearchPage', () => {
     });
   });
 
+  async function selectFirstPatientAndDelete(confirmed: boolean): Promise<string> {
+    vi.spyOn(window, 'confirm').mockReturnValue(confirmed);
+    await setup('/Patient');
+    const checkbox = (await screen.findAllByTestId('row-checkbox'))[0];
+    const id = checkbox.getAttribute('aria-label')?.replace('Checkbox for ', '') as string;
+    fireEvent.click(checkbox);
+    await act(async () => {
+      fireEvent.click(screen.getByText('Delete...'));
+    });
+    return id;
+  }
+
+  test('Deletes only the selected patients after confirmation', async () => {
+    const deleteSpy = vi.spyOn(medplum, 'deleteResource');
+    const id = await selectFirstPatientAndDelete(true);
+
+    expect(deleteSpy.mock.calls).toEqual([['Patient', id]]);
+    expect((await screen.findAllByTestId('row-checkbox')).length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText(`Checkbox for ${id}`)).not.toBeInTheDocument();
+  });
+
+  test('Does not delete patients when confirmation is cancelled', async () => {
+    const deleteSpy = vi.spyOn(medplum, 'deleteResource');
+    const id = await selectFirstPatientAndDelete(false);
+
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(`Checkbox for ${id}`)).toBeChecked();
+  });
+
+  test('Shows an error when deleting a patient fails', async () => {
+    vi.spyOn(medplum, 'deleteResource').mockRejectedValue(new Error('Delete failed'));
+    const id = await selectFirstPatientAndDelete(true);
+
+    expect(await screen.findByText('Delete failed')).toBeInTheDocument();
+    expect(await screen.findByLabelText(`Checkbox for ${id}`)).toBeInTheDocument();
+  });
+
+  test('Does not show delete button for other resource types', async () => {
+    await setup('/Task');
+    await screen.findByTestId('search-control');
+    expect(screen.queryByText('Delete...')).not.toBeInTheDocument();
+  });
+
   test('SearchControl supports checkbox selection', async () => {
     await setup('/Task');
     const searchControl = await screen.findByTestId('search-control');

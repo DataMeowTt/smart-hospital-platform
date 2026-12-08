@@ -1,0 +1,83 @@
+.panel {
+  display: none;
+
+  @media (min-width: 1700px) {
+    position: sticky;
+    top: var(--app-shell-header-height, 0px);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    height: calc(100vh - var(--app-shell-header-height, 0px));
+    max-height: 960px;
+    padding: 32px 32px 32px 0;
+  }
+}
+
+.scene {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 48px;
+  background-color: #e6f6ef;
+  container-type: size;
+
+  & img {
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 100%;
+    mix-blend-mode: multiply;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: walk 45s ease-in-out infinite alternate;
+    }
+  }
+}
+
+.emergency {
+  display: block;
+  padding: 20px 32px 28px;
+  border-radius: 48px;
+  background-color: var(--brand-deep);
+  color: var(--mantine-color-white);
+  font-size: 1rem;
+  text-decoration: none;
+
+  & span {
+    display: block;
+  }
+
+  & path {
+    fill: none;
+    stroke: var(--brand-sun);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+
+    @media (prefers-reduced-motion: no-preference) {
+      stroke-dasharray: 100;
+      animation: beat 4s linear infinite;
+    }
+  }
+}
+
+.phone {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@keyframes walk {
+  to {
+    transform: translateX(calc(100cqw - 100%));
+  }
+}
+
+@keyframes beat {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: -100;
+  }
+}

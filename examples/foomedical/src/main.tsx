@@ -11,6 +11,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import './brand.css';
+import { setVietnameseDates } from './utils/dateLocale';
+import { translateLibraryText } from './utils/libraryText';
+import { applyTextSize } from './utils/preferences';
+
+applyTextSize();
+setVietnameseDates();
+translateLibraryText(document.body);
 
 const medplum = new MedplumClient({
   onUnauthenticated: () => (window.location.href = '/'),

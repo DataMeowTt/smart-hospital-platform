@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Anchor, Box, Button, Modal, Stack, Text, Title } from '@mantine/core';
+import { Box, Button, Modal, Stack, Text, Title } from '@mantine/core';
 import { formatDateTime, formatHumanName, formatTiming } from '@medplum/core';
 import type { MedicationRequest } from '@medplum/fhirtypes';
 import { ResourceTable, useMedplum } from '@medplum/react';
+import { IconPill } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 import { useParams } from 'react-router';
 import { InfoSection } from '../../components/InfoSection';
+import { PageBanner } from '../../components/PageBanner';
 
 export function Medication(): JSX.Element {
   const medplum = useMedplum();
@@ -17,13 +19,16 @@ export function Medication(): JSX.Element {
 
   return (
     <Box p="xl">
-      <Title order={2}>{med.medicationCodeableConcept?.text}</Title>
-      <p className="mb-6 text-lg text-gray-600">To refill this medication, please contact your pharmacy.</p>
-      <p className="mb-6 text-lg text-gray-600">
-        No more refills available at your pharmacy?{' '}
-        <Anchor onClick={() => setModalOpen(true)}>Renew your prescription</Anchor>
-      </p>
-      <InfoSection title="Medication">
+      <PageBanner
+        icon={IconPill}
+        title={med.medicationCodeableConcept?.text}
+        description="Để mua thêm, hãy liên hệ nhà thuốc của bạn. Nếu nhà thuốc không thể cấp thêm, bạn có thể xin gia hạn đơn."
+      >
+        <Button variant="white" c="var(--brand-deep)" onClick={() => setModalOpen(true)}>
+          Xin gia hạn đơn thuốc
+        </Button>
+      </PageBanner>
+      <InfoSection title="Thông tin thuốc">
         <ResourceTable value={med} ignoreMissingValues />
       </InfoSection>
       <RenewalModal prev={med} opened={modalOpen} setOpened={setModalOpen} />
@@ -47,18 +52,20 @@ function RenewalModal({
       size="lg"
       opened={opened}
       onClose={() => setOpened(false)}
-      title={<Title order={3}>Request a Renewal</Title>}
+      title={<Title order={3}>Yêu cầu gia hạn đơn thuốc</Title>}
     >
       <Stack gap="md">
-        <KeyValue name="Patient" value={formatHumanName(patient?.name?.[0])} />
-        <KeyValue name="Last Prescribed" value={formatDateTime(prev.authoredOn)} />
-        <KeyValue name="Status" value={prev.status} />
-        <KeyValue name="Medication" value={prev.medicationCodeableConcept?.text} />
+        <KeyValue name="Bệnh nhân" value={formatHumanName(patient?.name?.[0])} />
+        <KeyValue name="Kê đơn lần cuối" value={formatDateTime(prev.authoredOn)} />
+        <KeyValue name="Trạng thái" value={prev.status} />
+        <KeyValue name="Thuốc" value={prev.medicationCodeableConcept?.text} />
         <KeyValue
-          name="Dosage Instructions"
+          name="Cách dùng"
           value={prev.dosageInstruction?.[0]?.timing && formatTiming(prev.dosageInstruction[0].timing)}
         />
-        <Button onClick={() => setOpened(false)}>Submit Renewal Request</Button>
+        <Button radius="xl" onClick={() => setOpened(false)}>
+          Gửi yêu cầu gia hạn
+        </Button>
       </Stack>
     </Modal>
   );

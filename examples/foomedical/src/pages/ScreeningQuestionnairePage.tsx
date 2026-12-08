@@ -19,9 +19,9 @@ export function ScreeningQuestionnairePage(): JSX.Element {
   return (
     <Document width={800}>
       {isSubmitted ? (
-        <div>Thank you for submitting your questions</div>
+        <div>Cảm ơn bạn đã hoàn thành khảo sát.</div>
       ) : (
-        <QuestionnaireForm questionnaire={questionnaire} onSubmit={handleQuestionnaireSubmit} />
+        <QuestionnaireForm submitButtonText="Gửi" questionnaire={questionnaire} onSubmit={handleQuestionnaireSubmit} />
       )}
     </Document>
   );
@@ -40,7 +40,7 @@ const questionnaire: Questionnaire = {
       },
     ],
   },
-  language: 'en-US',
+  language: 'vi',
   extension: [],
   subjectType: ['Patient'],
   status: 'draft',
@@ -49,7 +49,7 @@ const questionnaire: Questionnaire = {
   copyright: 'Public Domain',
   url: 'http://lforms-fhir.nlm.nih.gov/baseR4',
   name: 'AHC HRSN Screening',
-  title: 'AHC HRSN Screening',
+  title: 'Khảo sát đời sống (AHC HRSN)',
   resourceType: 'Questionnaire',
   item: [
     {
@@ -63,7 +63,7 @@ const questionnaire: Questionnaire = {
       ],
       required: false,
       linkId: '/coreQuestions',
-      text: 'AHC HRSN Screening Core Questions',
+      text: 'Câu hỏi chính',
       prefix: 'I:',
       item: [
         {
@@ -77,7 +77,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/coreQuestions/livingSituation',
-          text: 'Living Situation',
+          text: 'Chỗ ở',
           item: [
             {
               type: 'choice',
@@ -105,7 +105,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/livingSituation/1',
-              text: 'What is your living situation today?',
+              text: 'Tình trạng chỗ ở của bạn hiện nay thế nào?',
               prefix: '1.',
               answerOption: [
                 {
@@ -117,7 +117,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '1a1',
-                    display: 'I have a steady place to live',
+                    display: 'Tôi có chỗ ở ổn định',
                   },
                 },
                 {
@@ -129,7 +129,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '1a2',
-                    display: 'I have a place to live today, but I am worried about losing it in the future',
+                    display: 'Hiện tôi có chỗ ở nhưng lo sẽ mất trong tương lai',
                   },
                 },
                 {
@@ -142,7 +142,7 @@ const questionnaire: Questionnaire = {
                   valueCoding: {
                     code: '1a3',
                     display:
-                      'I do not have a steady place to live (I am temporarily staying with others, in a hotel, in a shelter, living outside on the street, on a beach, in a car, abandoned building, bus or train station, or in a park)',
+                      'Tôi không có chỗ ở ổn định (đang ở nhờ, ở khách sạn, nhà tạm lánh, ngoài đường, bãi biển, trong xe, nhà bỏ hoang, bến xe, nhà ga hoặc công viên)',
                   },
                 },
               ],
@@ -174,7 +174,7 @@ const questionnaire: Questionnaire = {
               required: false,
               repeats: true,
               linkId: '/coreQuestions/livingSituation/2',
-              text: 'Think about the place you live. Do you have problems with any of the following?',
+              text: 'Hãy nghĩ về nơi bạn đang sống. Bạn có gặp vấn đề nào dưới đây không?',
               prefix: '2.',
               answerOption: [
                 {
@@ -186,7 +186,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a1',
-                    display: 'Pests such as bugs, ants, or mice',
+                    display: 'Côn trùng, kiến hoặc chuột',
                   },
                 },
                 {
@@ -198,7 +198,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a2',
-                    display: 'Mold',
+                    display: 'Nấm mốc',
                   },
                 },
                 {
@@ -210,7 +210,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a3',
-                    display: 'Lead paint or pipes',
+                    display: 'Sơn hoặc ống nước chứa chì',
                   },
                 },
                 {
@@ -222,7 +222,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a4',
-                    display: 'Lack of heat',
+                    display: 'Không đủ sưởi ấm',
                   },
                 },
                 {
@@ -234,7 +234,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a5',
-                    display: 'Oven or stove not working',
+                    display: 'Lò nướng hoặc bếp hỏng',
                   },
                 },
                 {
@@ -246,7 +246,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a6',
-                    display: 'Smoke detectors missing or not working',
+                    display: 'Thiếu hoặc hỏng thiết bị báo khói',
                   },
                 },
                 {
@@ -258,7 +258,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a7',
-                    display: 'Water leaks',
+                    display: 'Rò rỉ nước',
                   },
                 },
                 {
@@ -270,13 +270,13 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '2a8',
-                    display: 'None of the above',
+                    display: 'Không có vấn đề nào ở trên',
                   },
                 },
               ],
               item: [
                 {
-                  text: 'CHOOSE ALL THAT APPLY',
+                  text: 'CHỌN TẤT CẢ CÁC Ý ĐÚNG',
                   type: 'display',
                   linkId: '/coreQuestions/livingSituation/2-help',
                   extension: [
@@ -310,7 +310,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/coreQuestions/food',
-          text: 'Food',
+          text: 'Thực phẩm',
           item: [
             {
               type: 'choice',
@@ -339,7 +339,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/food/3',
-              text: 'Within the past 12 months, you worried that your food would run out before you got money to buy more.',
+              text: 'Trong 12 tháng qua, bạn lo rằng sẽ hết thức ăn trước khi có tiền mua thêm.',
               prefix: '3.',
               answerOption: [
                 {
@@ -351,7 +351,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'oTrue',
-                    display: 'Often true',
+                    display: 'Thường xuyên đúng',
                   },
                 },
                 {
@@ -363,7 +363,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'sTrue',
-                    display: 'Sometimes true',
+                    display: 'Đôi khi đúng',
                   },
                 },
                 {
@@ -375,7 +375,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'nTrue',
-                    display: 'Never true',
+                    display: 'Không bao giờ đúng',
                   },
                 },
               ],
@@ -407,7 +407,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/food/4',
-              text: "Within the past 12 months, the food you bought just didn't last and you didn't have money to get more.",
+              text: 'Trong 12 tháng qua, thức ăn bạn mua không đủ dùng và bạn không có tiền mua thêm.',
               prefix: '4.',
               answerOption: [
                 {
@@ -419,7 +419,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'oTrue',
-                    display: 'Often true',
+                    display: 'Thường xuyên đúng',
                   },
                 },
                 {
@@ -431,7 +431,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'sTrue',
-                    display: 'Sometimes true',
+                    display: 'Đôi khi đúng',
                   },
                 },
                 {
@@ -443,13 +443,13 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'nTrue',
-                    display: 'Never true',
+                    display: 'Không bao giờ đúng',
                   },
                 },
               ],
             },
             {
-              text: 'Some people have made the following statements about their food situation. Please answer whether the statements were OFTEN, SOMETIMES, or NEVER true for you and your household in the last 12 months.',
+              text: 'Dưới đây là những điều một số người đã nói về tình hình thực phẩm của họ. Trong 12 tháng qua, những điều này THƯỜNG XUYÊN, ĐÔI KHI hay KHÔNG BAO GIỜ đúng với bạn và gia đình?',
               type: 'display',
               linkId: '/coreQuestions/food-help',
               extension: [
@@ -481,7 +481,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/coreQuestions/transportation',
-          text: 'Transportation',
+          text: 'Đi lại',
           item: [
             {
               type: 'boolean',
@@ -495,7 +495,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/transportation/5',
-              text: 'In the past 12 months, has lack of reliable transportation kept you from medical appointments, meetings, work or from getting things needed for daily living?',
+              text: 'Trong 12 tháng qua, có khi nào bạn không thể đi khám, đi họp, đi làm hoặc mua đồ dùng cần thiết vì thiếu phương tiện đi lại ổn định không?',
               prefix: '5.',
             },
           ],
@@ -511,7 +511,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/coreQuestions/utilities',
-          text: 'Utilities',
+          text: 'Điện, nước, nhiên liệu',
           item: [
             {
               type: 'choice',
@@ -540,7 +540,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/utilities/6',
-              text: 'In the past 12 months has the electric, gas, oil, or water company threatened to shut off services in your home?',
+              text: 'Trong 12 tháng qua, công ty điện, khí đốt, dầu hoặc nước có cảnh báo sẽ cắt dịch vụ tại nhà bạn không?',
               prefix: '6.',
               answerOption: [
                 {
@@ -552,7 +552,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'bTrue',
-                    display: 'Yes',
+                    display: 'Có',
                   },
                 },
                 {
@@ -564,7 +564,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'bFalse',
-                    display: 'No',
+                    display: 'Không',
                   },
                 },
                 {
@@ -576,7 +576,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alreadyShutOff',
-                    display: 'Already shut off',
+                    display: 'Đã bị cắt',
                   },
                 },
               ],
@@ -594,7 +594,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/coreQuestions/safety',
-          text: 'Safety',
+          text: 'An toàn',
           item: [
             {
               type: 'choice',
@@ -622,7 +622,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/safety/7',
-              text: 'How often does anyone, including family and friends, physically hurt you?',
+              text: 'Có ai, kể cả người thân và bạn bè, làm đau bạn về thể chất không? Mức độ thường xuyên thế nào?',
               prefix: '7.',
               answerOption: [
                 {
@@ -634,7 +634,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -646,7 +646,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr2',
-                    display: 'Rarely',
+                    display: 'Hiếm khi',
                   },
                 },
                 {
@@ -658,7 +658,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr3',
-                    display: 'Sometimes',
+                    display: 'Đôi khi',
                   },
                 },
                 {
@@ -670,7 +670,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr4',
-                    display: 'Fairly often',
+                    display: 'Khá thường xuyên',
                   },
                 },
                 {
@@ -682,7 +682,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr5',
-                    display: 'Frequently',
+                    display: 'Rất thường xuyên',
                   },
                 },
               ],
@@ -713,7 +713,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/safety/8',
-              text: 'How often does anyone, including family and friends, insult or talk down to you?',
+              text: 'Có ai, kể cả người thân và bạn bè, xúc phạm hoặc coi thường bạn không? Mức độ thường xuyên thế nào?',
               prefix: '8.',
               answerOption: [
                 {
@@ -725,7 +725,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -737,7 +737,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr2',
-                    display: 'Rarely',
+                    display: 'Hiếm khi',
                   },
                 },
                 {
@@ -749,7 +749,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr3',
-                    display: 'Sometimes',
+                    display: 'Đôi khi',
                   },
                 },
                 {
@@ -761,7 +761,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr4',
-                    display: 'Fairly often',
+                    display: 'Khá thường xuyên',
                   },
                 },
                 {
@@ -773,7 +773,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr5',
-                    display: 'Frequently',
+                    display: 'Rất thường xuyên',
                   },
                 },
               ],
@@ -804,7 +804,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/safety/9',
-              text: 'How often does anyone, including family and friends, threaten you with harm?',
+              text: 'Có ai, kể cả người thân và bạn bè, đe dọa làm hại bạn không? Mức độ thường xuyên thế nào?',
               prefix: '9.',
               answerOption: [
                 {
@@ -816,7 +816,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -828,7 +828,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr2',
-                    display: 'Rarely',
+                    display: 'Hiếm khi',
                   },
                 },
                 {
@@ -840,7 +840,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr3',
-                    display: 'Sometimes',
+                    display: 'Đôi khi',
                   },
                 },
                 {
@@ -852,7 +852,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr4',
-                    display: 'Fairly often',
+                    display: 'Khá thường xuyên',
                   },
                 },
                 {
@@ -864,7 +864,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr5',
-                    display: 'Frequently',
+                    display: 'Rất thường xuyên',
                   },
                 },
               ],
@@ -895,7 +895,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/safety/10',
-              text: 'How often does anyone, including family and friends, scream or curse at you?',
+              text: 'Có ai, kể cả người thân và bạn bè, la hét hoặc chửi mắng bạn không? Mức độ thường xuyên thế nào?',
               prefix: '10.',
               answerOption: [
                 {
@@ -907,7 +907,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -919,7 +919,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr2',
-                    display: 'Rarely',
+                    display: 'Hiếm khi',
                   },
                 },
                 {
@@ -931,7 +931,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr3',
-                    display: 'Sometimes',
+                    display: 'Đôi khi',
                   },
                 },
                 {
@@ -943,7 +943,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr4',
-                    display: 'Fairly often',
+                    display: 'Khá thường xuyên',
                   },
                 },
                 {
@@ -955,7 +955,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'fr5',
-                    display: 'Frequently',
+                    display: 'Rất thường xuyên',
                   },
                 },
               ],
@@ -971,11 +971,11 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/coreQuestions/safety/safetyScore',
-              text: 'Safety score',
+              text: 'Điểm an toàn',
               readOnly: true,
               item: [
                 {
-                  text: 'A score of 11 or more when the numerical values for answers to questions 7-10 are added shows that the person might not be safe.',
+                  text: 'Tổng điểm các câu 7 đến 10 từ 11 trở lên cho thấy người trả lời có thể không an toàn.',
                   type: 'display',
                   linkId: '/coreQuestions/safety/safetyScore-help',
                   extension: [
@@ -997,7 +997,7 @@ const questionnaire: Questionnaire = {
               ],
             },
             {
-              text: 'Because violence and abuse happens to a lot of people and affects their health we are asking the following questions. A score of 11 or more when the numerical values for answers to the questions are added shows that the person might not be safe.',
+              text: 'Nhiều người từng bị bạo lực, ngược đãi và điều đó ảnh hưởng đến sức khỏe, nên chúng tôi hỏi các câu dưới đây. Tổng điểm từ 11 trở lên cho thấy người trả lời có thể không an toàn.',
               type: 'display',
               linkId: '/coreQuestions/safety-help',
               extension: [
@@ -1019,7 +1019,7 @@ const questionnaire: Questionnaire = {
           ],
         },
         {
-          text: 'If someone chooses the asterisk (*) answers, they might have an unmet health-related social need.',
+          text: 'Người chọn câu trả lời có dấu sao (*) có thể đang thiếu hỗ trợ xã hội liên quan đến sức khỏe.',
           type: 'display',
           linkId: '/coreQuestions-help',
           extension: [
@@ -1051,7 +1051,7 @@ const questionnaire: Questionnaire = {
       ],
       required: false,
       linkId: '/supplementalQuestions',
-      text: 'AHC HRSN Screening Supplemental Questions',
+      text: 'Câu hỏi bổ sung',
       prefix: 'II:',
       item: [
         {
@@ -1065,7 +1065,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/financialStrain',
-          text: 'Financial Strain',
+          text: 'Khó khăn tài chính',
           item: [
             {
               type: 'choice',
@@ -1094,7 +1094,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/financialStrain/11',
-              text: 'How hard is it for you to pay for the very basics like food, housing, medical care, and heating? Would you say it is:',
+              text: 'Việc chi trả cho những nhu cầu cơ bản như thức ăn, chỗ ở, khám chữa bệnh và sưởi ấm khó khăn với bạn đến mức nào?',
               prefix: '11.',
               answerOption: [
                 {
@@ -1106,7 +1106,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '11a1',
-                    display: 'Very hard',
+                    display: 'Rất khó',
                   },
                 },
                 {
@@ -1118,7 +1118,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '11a2',
-                    display: 'Somewhat hard',
+                    display: 'Hơi khó',
                   },
                 },
                 {
@@ -1130,7 +1130,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '11a3',
-                    display: 'Not hard at all',
+                    display: 'Không khó chút nào',
                   },
                 },
               ],
@@ -1148,7 +1148,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/employment',
-          text: 'Employment',
+          text: 'Việc làm',
           item: [
             {
               type: 'choice',
@@ -1176,7 +1176,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/employment/10',
-              text: 'Do you want help finding or keeping work or a job?',
+              text: 'Bạn có muốn được hỗ trợ tìm việc hoặc giữ việc làm không?',
               prefix: '10.',
               answerOption: [
                 {
@@ -1188,7 +1188,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '12a1',
-                    display: 'Yes, help finding work',
+                    display: 'Có, hỗ trợ tìm việc',
                   },
                 },
                 {
@@ -1200,7 +1200,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '12a2',
-                    display: 'Yes, help keeping work',
+                    display: 'Có, hỗ trợ giữ việc',
                   },
                 },
                 {
@@ -1212,7 +1212,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '12a3',
-                    display: 'I do not need or want help',
+                    display: 'Tôi không cần hoặc không muốn hỗ trợ',
                   },
                 },
               ],
@@ -1230,7 +1230,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/familyCommunitySupport',
-          text: 'Family and Community Support',
+          text: 'Hỗ trợ từ gia đình và cộng đồng',
           item: [
             {
               type: 'choice',
@@ -1259,7 +1259,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/familyCommunitySupport/13',
-              text: 'If for any reason you need help with day-to-day activities such as bathing, preparing meals, shopping, managing finances, etc., do you get the help you need?',
+              text: 'Nếu vì lý do nào đó bạn cần giúp đỡ trong sinh hoạt hằng ngày như tắm rửa, nấu ăn, mua sắm, quản lý tiền bạc, bạn có nhận được sự giúp đỡ cần thiết không?',
               prefix: '13.',
               answerOption: [
                 {
@@ -1271,7 +1271,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '13a1',
-                    display: 'I don’t need any help',
+                    display: 'Tôi không cần giúp đỡ',
                   },
                 },
                 {
@@ -1283,7 +1283,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '13a2',
-                    display: 'I get all the help I need',
+                    display: 'Tôi nhận đủ sự giúp đỡ cần thiết',
                   },
                 },
                 {
@@ -1295,7 +1295,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '13a3',
-                    display: 'I could use a little more help',
+                    display: 'Tôi cần thêm một chút giúp đỡ',
                   },
                 },
                 {
@@ -1307,7 +1307,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '13a4',
-                    display: 'I need a lot more help',
+                    display: 'Tôi cần thêm rất nhiều giúp đỡ',
                   },
                 },
               ],
@@ -1338,7 +1338,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/familyCommunitySupport/14',
-              text: 'How often do you feel lonely or isolated from those around you?',
+              text: 'Bạn có thường cảm thấy cô đơn hoặc tách biệt với những người xung quanh không?',
               prefix: '14.',
               answerOption: [
                 {
@@ -1350,7 +1350,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '14a1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -1362,7 +1362,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '14a2',
-                    display: 'Rarely',
+                    display: 'Hiếm khi',
                   },
                 },
                 {
@@ -1374,7 +1374,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '14a3',
-                    display: 'Sometimes',
+                    display: 'Đôi khi',
                   },
                 },
                 {
@@ -1386,7 +1386,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '14a4',
-                    display: 'Often',
+                    display: 'Thường xuyên',
                   },
                 },
                 {
@@ -1398,7 +1398,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '14a5',
-                    display: 'Always',
+                    display: 'Luôn luôn',
                   },
                 },
               ],
@@ -1416,7 +1416,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/education',
-          text: 'Education',
+          text: 'Học tập',
           item: [
             {
               type: 'boolean',
@@ -1429,7 +1429,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/education/15',
-              text: 'Do you speak a language other than English at home?',
+              text: 'Ở nhà bạn có nói ngôn ngữ nào khác tiếng Anh không?',
               prefix: '15.',
             },
             {
@@ -1444,7 +1444,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/education/16',
-              text: 'Do you want help with school or training? For example, starting or completing job training or getting a high school diploma, GED or equivalent.',
+              text: 'Bạn có muốn được hỗ trợ về học tập hoặc đào tạo không? Ví dụ: bắt đầu hoặc hoàn thành khóa học nghề, lấy bằng trung học phổ thông hoặc tương đương.',
               prefix: '16.',
             },
           ],
@@ -1460,7 +1460,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/physicalActivity',
-          text: 'Physical Activity',
+          text: 'Vận động',
           item: [
             {
               type: 'choice',
@@ -1489,7 +1489,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/physicalActivity/17',
-              text: 'In the last 30 days, other than the activities you did for work, on average, how many days per week did you engage in moderate exercise (like walking fast, running, jogging, dancing, swimming, biking, or other similar activities)?',
+              text: 'Trong 30 ngày qua, ngoài hoạt động trong công việc, trung bình mỗi tuần bạn tập thể dục mức vừa phải bao nhiêu ngày (như đi bộ nhanh, chạy, nhảy múa, bơi, đạp xe hoặc hoạt động tương tự)?',
               prefix: '17.',
               answerOption: [
                 {
@@ -1569,7 +1569,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/physicalActivity/18',
-              text: 'On average, how many minutes did you usually spend exercising at this level on one of those days?',
+              text: 'Trung bình mỗi ngày tập như vậy, bạn tập bao nhiêu phút?',
               prefix: '18.',
               answerOption: [
                 {
@@ -1629,7 +1629,7 @@ const questionnaire: Questionnaire = {
                 {
                   valueCoding: {
                     code: 'ge150',
-                    display: '150 or greater',
+                    display: 'Từ 150 trở lên',
                   },
                 },
               ],
@@ -1647,7 +1647,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/substanceUse',
-          text: 'Substance Use',
+          text: 'Sử dụng chất',
           item: [
             {
               type: 'choice',
@@ -1676,7 +1676,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/substanceUse/19',
-              text: 'How many times in the past 12 months have you had 5 or more drinks in a day (males) or 4 or more drinks in a day (females)? One drink is 12 ounces of beer, 5 ounces of wine, or 1.5 ounces of 80-proof spirits.',
+              text: 'Trong 12 tháng qua, bao nhiêu lần bạn uống từ 5 ly trở lên (nam) hoặc từ 4 ly trở lên (nữ) trong một ngày? Một ly tương đương 355 ml bia, 150 ml rượu vang hoặc 45 ml rượu mạnh 40 độ.',
               prefix: '19.',
               answerOption: [
                 {
@@ -1688,7 +1688,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -1700,7 +1700,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq2',
-                    display: 'Once or Twice',
+                    display: 'Một hoặc hai lần',
                   },
                 },
                 {
@@ -1712,7 +1712,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq3',
-                    display: 'Monthly',
+                    display: 'Hằng tháng',
                   },
                 },
                 {
@@ -1724,7 +1724,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq4',
-                    display: 'Weekly',
+                    display: 'Hằng tuần',
                   },
                 },
                 {
@@ -1736,7 +1736,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq5',
-                    display: 'Daily or Almost Daily',
+                    display: 'Hằng ngày hoặc gần như hằng ngày',
                   },
                 },
               ],
@@ -1768,7 +1768,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/substanceUse/20',
-              text: 'How many times in the past 12 months have you used tobacco products (like cigarettes, cigars, snuff, chew, electronic cigarettes)?',
+              text: 'Trong 12 tháng qua, bao nhiêu lần bạn dùng sản phẩm thuốc lá (như thuốc lá điếu, xì gà, thuốc lá hít, thuốc lá nhai, thuốc lá điện tử)?',
               prefix: '20.',
               answerOption: [
                 {
@@ -1780,7 +1780,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -1792,7 +1792,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq2',
-                    display: 'Once or Twice',
+                    display: 'Một hoặc hai lần',
                   },
                 },
                 {
@@ -1804,7 +1804,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq3',
-                    display: 'Monthly',
+                    display: 'Hằng tháng',
                   },
                 },
                 {
@@ -1816,7 +1816,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq4',
-                    display: 'Weekly',
+                    display: 'Hằng tuần',
                   },
                 },
                 {
@@ -1828,7 +1828,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq5',
-                    display: 'Daily or Almost Daily',
+                    display: 'Hằng ngày hoặc gần như hằng ngày',
                   },
                 },
               ],
@@ -1859,7 +1859,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/substanceUse/21',
-              text: 'How many times in the past year have you used prescription drugs for non-medical reasons?',
+              text: 'Trong năm qua, bao nhiêu lần bạn dùng thuốc kê đơn không vì lý do y tế?',
               prefix: '21.',
               answerOption: [
                 {
@@ -1871,7 +1871,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -1883,7 +1883,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq2',
-                    display: 'Once or Twice',
+                    display: 'Một hoặc hai lần',
                   },
                 },
                 {
@@ -1895,7 +1895,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq3',
-                    display: 'Monthly',
+                    display: 'Hằng tháng',
                   },
                 },
                 {
@@ -1907,7 +1907,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq4',
-                    display: 'Weekly',
+                    display: 'Hằng tuần',
                   },
                 },
                 {
@@ -1919,7 +1919,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq5',
-                    display: 'Daily or Almost Daily',
+                    display: 'Hằng ngày hoặc gần như hằng ngày',
                   },
                 },
               ],
@@ -1950,7 +1950,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/substanceUse/22',
-              text: 'How many times in the past year have you used illegal drugs?',
+              text: 'Trong năm qua, bao nhiêu lần bạn dùng chất cấm?',
               prefix: '22.',
               answerOption: [
                 {
@@ -1962,7 +1962,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq1',
-                    display: 'Never',
+                    display: 'Không bao giờ',
                   },
                 },
                 {
@@ -1974,7 +1974,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq2',
-                    display: 'Once or Twice',
+                    display: 'Một hoặc hai lần',
                   },
                 },
                 {
@@ -1986,7 +1986,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq3',
-                    display: 'Monthly',
+                    display: 'Hằng tháng',
                   },
                 },
                 {
@@ -1998,7 +1998,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq4',
-                    display: 'Weekly',
+                    display: 'Hằng tuần',
                   },
                 },
                 {
@@ -2010,13 +2010,13 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: 'alFreq5',
-                    display: 'Daily or Almost Daily',
+                    display: 'Hằng ngày hoặc gần như hằng ngày',
                   },
                 },
               ],
             },
             {
-              text: 'The next questions relate to your experience with alcohol, cigarettes, and other drugs. Some of the substances are prescribed by a doctor (like pain medications), but only count those if you have taken them for reasons or in doses other than prescribed. One question is about illicit or illegal drug use, but we only ask in order to identify community services that may be available to help you.',
+              text: 'Các câu tiếp theo hỏi về rượu bia, thuốc lá và các chất khác. Một số chất do bác sĩ kê đơn (như thuốc giảm đau), chỉ tính khi bạn dùng sai mục đích hoặc sai liều được kê. Có một câu hỏi về chất cấm, chúng tôi hỏi chỉ để tìm dịch vụ cộng đồng có thể hỗ trợ bạn.',
               type: 'display',
               linkId: '/supplementalQuestions/substanceUse-help',
               extension: [
@@ -2048,7 +2048,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/mentalHealth',
-          text: 'Mental Health',
+          text: 'Sức khỏe tinh thần',
           item: [
             {
               type: 'group',
@@ -2061,7 +2061,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/mentalHealth/23',
-              text: 'Over the past 2 weeks, how often have you been bothered by any of the following problems?',
+              text: 'Trong 2 tuần qua, bạn có thường bị những vấn đề sau làm phiền không?',
               prefix: '23.',
               item: [
                 {
@@ -2090,7 +2090,7 @@ const questionnaire: Questionnaire = {
                   ],
                   required: false,
                   linkId: '/supplementalQuestions/mentalHealth/23/23a',
-                  text: 'Little interest or pleasure in doing things?',
+                  text: 'Ít hứng thú hoặc ít thấy vui khi làm mọi việc?',
                   prefix: 'a.',
                   answerOption: [
                     {
@@ -2102,7 +2102,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a1',
-                        display: 'Not at all',
+                        display: 'Không hề',
                       },
                     },
                     {
@@ -2114,7 +2114,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a2',
-                        display: 'Several days',
+                        display: 'Vài ngày',
                       },
                     },
                     {
@@ -2126,7 +2126,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a3',
-                        display: 'More than half the days',
+                        display: 'Hơn một nửa số ngày',
                       },
                     },
                     {
@@ -2138,7 +2138,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a4',
-                        display: 'Nearly every day',
+                        display: 'Gần như mỗi ngày',
                       },
                     },
                   ],
@@ -2169,7 +2169,7 @@ const questionnaire: Questionnaire = {
                   ],
                   required: false,
                   linkId: '/supplementalQuestions/mentalHealth/23/23b',
-                  text: 'Feeling down, depressed, or hopeless?',
+                  text: 'Cảm thấy buồn bã, chán nản hoặc tuyệt vọng?',
                   prefix: 'b.',
                   answerOption: [
                     {
@@ -2181,7 +2181,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a1',
-                        display: 'Not at all',
+                        display: 'Không hề',
                       },
                     },
                     {
@@ -2193,7 +2193,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a2',
-                        display: 'Several days',
+                        display: 'Vài ngày',
                       },
                     },
                     {
@@ -2205,7 +2205,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a3',
-                        display: 'More than half the days',
+                        display: 'Hơn một nửa số ngày',
                       },
                     },
                     {
@@ -2217,7 +2217,7 @@ const questionnaire: Questionnaire = {
                       ],
                       valueCoding: {
                         code: '23a4',
-                        display: 'Nearly every day',
+                        display: 'Gần như mỗi ngày',
                       },
                     },
                   ],
@@ -2233,11 +2233,11 @@ const questionnaire: Questionnaire = {
                   ],
                   required: false,
                   linkId: '/supplementalQuestions/mentalHealth//supplementalQuestions/mentalHealth/23/metalHealthScore',
-                  text: 'Mental health score',
+                  text: 'Điểm sức khỏe tinh thần',
                   readOnly: true,
                 },
                 {
-                  text: 'If you get 3 or more when you add the answers to questions 23a and 23b the person may have a mental health need.',
+                  text: 'Tổng điểm câu 23a và 23b từ 3 trở lên cho thấy người trả lời có thể cần hỗ trợ về sức khỏe tinh thần.',
                   type: 'display',
                   linkId: '/supplementalQuestions/mentalHealth/23-help',
                   extension: [
@@ -2285,7 +2285,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/mentalHealth/24',
-              text: 'Stress means a situation in which a person feels tense, restless, nervous, or anxious, or is unable to sleep at night because his or her mind is troubled all the time. Do you feel this kind of stress these days?',
+              text: 'Căng thẳng là khi một người thấy bồn chồn, lo lắng, bất an hoặc mất ngủ vì lúc nào cũng phải suy nghĩ. Dạo này bạn có thấy căng thẳng như vậy không?',
               prefix: '24.',
               answerOption: [
                 {
@@ -2297,7 +2297,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '24a1',
-                    display: 'Not at all',
+                    display: 'Không hề',
                   },
                 },
                 {
@@ -2309,7 +2309,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '24a2',
-                    display: 'A little bit',
+                    display: 'Một chút',
                   },
                 },
                 {
@@ -2321,7 +2321,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '24a3',
-                    display: 'Somewhat',
+                    display: 'Hơi hơi',
                   },
                 },
                 {
@@ -2333,7 +2333,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '24a4',
-                    display: 'Quite a bit',
+                    display: 'Khá nhiều',
                   },
                 },
                 {
@@ -2345,7 +2345,7 @@ const questionnaire: Questionnaire = {
                   ],
                   valueCoding: {
                     code: '24a5',
-                    display: 'Very much',
+                    display: 'Rất nhiều',
                   },
                 },
               ],
@@ -2363,7 +2363,7 @@ const questionnaire: Questionnaire = {
           ],
           required: false,
           linkId: '/supplementalQuestions/disabilities',
-          text: 'Disabilities',
+          text: 'Khuyết tật',
           item: [
             {
               type: 'boolean',
@@ -2377,7 +2377,7 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/disabilities/25',
-              text: 'Because of a physical, mental, or emotional condition, do you have serious difficulty concentrating, remembering, or making decisions? (5 years old or older)',
+              text: 'Do tình trạng thể chất, tâm thần hoặc cảm xúc, bạn có gặp khó khăn nghiêm trọng khi tập trung, ghi nhớ hoặc ra quyết định không? (từ 5 tuổi trở lên)',
               prefix: '25.',
             },
             {
@@ -2392,13 +2392,13 @@ const questionnaire: Questionnaire = {
               ],
               required: false,
               linkId: '/supplementalQuestions/disabilities/26',
-              text: "Because of a physical, mental, or emotional condition, do you have difficulty doing errands alone such as visiting a doctor's office or shopping? (15 years old or older)",
+              text: 'Do tình trạng thể chất, tâm thần hoặc cảm xúc, bạn có gặp khó khăn khi tự mình đi khám hoặc mua sắm không? (từ 15 tuổi trở lên)',
               prefix: '26.',
             },
           ],
         },
         {
-          text: 'If someone chooses the asterisk (*) answers, they might have an unmet health-related social need.',
+          text: 'Người chọn câu trả lời có dấu sao (*) có thể đang thiếu hỗ trợ xã hội liên quan đến sức khỏe.',
           type: 'display',
           linkId: '/supplementalQuestions-help',
           extension: [

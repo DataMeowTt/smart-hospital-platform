@@ -1,10 +1,86 @@
 .footer {
-  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-8));
+  position: relative;
+  background-color: #0b3b36;
+  color: var(--mantine-color-white);
 }
 
 .inner {
-  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-8));
-  border-top: 1px solid var(--mantine-color-gray-2);
-  padding: var(--mantine-spacing-xl);
-  text-align: center;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 48px;
+  padding-top: 56px;
+  padding-bottom: 48px;
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 24px;
+  }
+}
+
+.brand {
+  @mixin smaller-than $mantine-breakpoint-md {
+    grid-column: 1 / -1;
+  }
+}
+
+.brandName {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.description {
+  max-width: 320px;
+  margin: 12px 0 24px;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.6;
+}
+
+.social {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--mantine-color-white);
+
+  &:hover {
+    background-color: var(--mantine-color-white);
+    color: #0b3b36;
+  }
+}
+
+.groupTitle {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.link {
+  display: block;
+  width: fit-content;
+  padding: 6px 0;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--mantine-color-white);
+    text-decoration: underline;
+  }
+}
+
+.emergency {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--mantine-color-white);
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.copyright {
+  padding-top: 20px;
+  padding-bottom: 20px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: var(--mantine-font-size-sm);
 }

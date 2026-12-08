@@ -1,12 +1,21 @@
 .container {
-  flex: 200;
-  width: 200px;
-  padding-top: 32px;
+  position: sticky;
+  top: var(--app-shell-header-height, 0px);
+  align-self: flex-start;
+  width: 256px;
+  padding: 32px var(--mantine-spacing-md);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    position: static;
+    width: 100%;
+    padding: var(--mantine-spacing-md);
+  }
 }
 
 .title {
-  font-weight: 500;
-  margin-bottom: 8px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  padding-left: var(--mantine-spacing-md);
 }
 
 .link {
@@ -15,13 +24,17 @@
   text-decoration: none;
   font-size: var(--mantine-font-size-sm);
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-radius: 999px;
   font-weight: 500;
+  transition:
+    background-color 200ms ease,
+    transform 200ms ease;
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-    color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+    background-color: var(--brand-mint);
+    color: var(--brand-deep);
+    transform: translateX(4px);
   }
 }
 
@@ -32,6 +45,7 @@
 
 .linkActive,
 .linkActive:hover {
-  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-7));
-  color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+  background-color: var(--brand-green);
+  color: var(--mantine-color-white);
+  transform: none;
 }

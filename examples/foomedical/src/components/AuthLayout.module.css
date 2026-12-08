@@ -1,0 +1,58 @@
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--mantine-spacing-md);
+  background: url('../img/signInPage/hospital-lobby.jpg') center / cover no-repeat fixed;
+}
+
+.form {
+  width: 100%;
+  max-width: 440px;
+  padding: 40px;
+  border-radius: 24px;
+  background-color: var(--mantine-color-body);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    padding: 24px;
+  }
+
+  /* The Medplum auth forms render their own card. Flatten it, since this card also wraps the logo. */
+  & :global(.mantine-Container-root) {
+    padding: 0;
+  }
+
+  & :global(.mantine-Paper-root) {
+    margin: 0;
+    padding: 0 !important;
+    border: 0;
+    box-shadow: none;
+  }
+
+  /* Mantine sets some sizes inline, hence !important. */
+  & :global(.mantine-Input-wrapper) {
+    --input-height: 48px !important;
+    --input-radius: var(--mantine-radius-md);
+  }
+
+  & :global(.mantine-InputWrapper-label) {
+    margin-bottom: 6px;
+  }
+
+  & :global(.mantine-Button-root) {
+    --button-height: 48px;
+    --button-radius: var(--mantine-radius-md);
+  }
+
+  /* Register form: first and last name share a row so the card fits on a laptop screen. */
+  & :global(.mantine-Stack-root):has(input[name='firstName']) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    & > :nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
+  }
+}

@@ -5,17 +5,17 @@ import { formatCoding, getReferenceString } from '@medplum/core';
 import type { Coverage, Patient } from '@medplum/fhirtypes';
 import { useMedplum } from '@medplum/react';
 import type { JSX } from 'react';
-import { InfoButton } from '../../components/InfoButton';
 import { InfoSection } from '../../components/InfoSection';
+import { MembershipPlans } from './MembershipPlans';
 
 function CoverageTable({ coverages }: { coverages: Coverage[] }): JSX.Element {
   return (
     <Table>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th>Payor Name</Table.Th>
-          <Table.Th>Subscriber ID</Table.Th>
-          <Table.Th>Relationship to Subscriber</Table.Th>
+          <Table.Th>Đơn vị bảo hiểm</Table.Th>
+          <Table.Th>Mã số bảo hiểm</Table.Th>
+          <Table.Th>Quan hệ với chủ thẻ</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -39,28 +39,17 @@ export function MembershipAndBilling(): JSX.Element {
       beneficiary: getReferenceString(patient),
     })
     .read();
-  const payments = medplum.searchResources('PaymentNotice').read();
 
   return (
     <Box p="xl">
-      <Title mb="xl">Membership & Billing</Title>
-      <InfoSection title="Coverage">
+      <Title mb="xl">Gói thành viên</Title>
+      <MembershipPlans />
+      <InfoSection title="Bảo hiểm">
         {coverages.length === 0 ? (
-          <Box p="xl">No coverage</Box>
+          <Box p="xl">Chưa có thông tin bảo hiểm</Box>
         ) : (
           <Stack gap={0}>
             <CoverageTable coverages={coverages} />
-          </Stack>
-        )}
-      </InfoSection>
-      <InfoSection title="Payments">
-        {payments.length === 0 ? (
-          <Box p="xl">No payments</Box>
-        ) : (
-          <Stack gap={0}>
-            {payments.map((p) => (
-              <InfoButton key={p.id}>{p.id}</InfoButton>
-            ))}
           </Stack>
         )}
       </InfoSection>

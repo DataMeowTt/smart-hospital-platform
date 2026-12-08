@@ -16,9 +16,9 @@ export function PatientIntakeQuestionnairePage(): JSX.Element {
   return (
     <Document width={800}>
       {isSubmitted ? (
-        <div>Thank you for submitting your form</div>
+        <div>Cảm ơn bạn đã điền thông tin.</div>
       ) : (
-        <QuestionnaireForm questionnaire={questionnaire} onSubmit={handleQuestionnaireSubmit} />
+        <QuestionnaireForm submitButtonText="Gửi" questionnaire={questionnaire} onSubmit={handleQuestionnaireSubmit} />
       )}
     </Document>
   );
@@ -27,89 +27,89 @@ export function PatientIntakeQuestionnairePage(): JSX.Element {
 const questionnaire: Questionnaire = {
   resourceType: 'Questionnaire',
   status: 'active',
-  title: 'Patient Intake Questionnaire',
+  title: 'Thông tin trước khi khám',
   name: 'patient-intake',
   item: [
     {
       linkId: 'patient-demographics',
-      text: 'Demographics',
+      text: 'Thông tin cá nhân',
       type: 'group',
       item: [
         {
           linkId: 'first-name',
-          text: 'First Name',
+          text: 'Tên',
           type: 'string',
           required: true,
         },
         {
           linkId: 'middle-name',
-          text: 'Middle Name',
+          text: 'Tên đệm',
           type: 'string',
         },
         {
           linkId: 'last-name',
-          text: 'Last Name',
+          text: 'Họ',
           type: 'string',
           required: true,
         },
         {
           linkId: 'dob',
-          text: 'Date of Birth',
+          text: 'Ngày sinh',
           type: 'date',
         },
         {
           linkId: 'street',
-          text: 'Street',
+          text: 'Số nhà, tên đường',
           type: 'string',
         },
         {
           linkId: 'city',
-          text: 'City',
+          text: 'Thành phố',
           type: 'string',
         },
         {
           linkId: 'state',
-          text: 'State',
+          text: 'Bang',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/us/core/ValueSet/us-core-usps-state',
         },
         {
           linkId: 'zip',
-          text: 'Zip',
+          text: 'Mã bưu chính',
           type: 'string',
         },
         {
           linkId: 'phone',
-          text: 'Phone',
+          text: 'Số điện thoại',
           type: 'string',
         },
         {
           linkId: 'ssn',
-          text: 'Social Security Number',
+          text: 'Số an sinh xã hội (SSN)',
           type: 'string',
           required: true,
         },
         {
           linkId: 'race',
-          text: 'Race',
+          text: 'Chủng tộc',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/us/core/ValueSet/omb-race-category',
         },
         {
           linkId: 'ethnicity',
-          text: 'Ethnicity',
+          text: 'Dân tộc',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/us/core/ValueSet/omb-ethnicity-category',
         },
         {
           linkId: 'gender-identity',
-          text: 'Gender Identity',
+          text: 'Bản dạng giới',
           type: 'choice',
           answerValueSet: 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1021.32',
         },
         {
           linkId: 'sexual-orientation',
-          text: 'Sexual Orientation',
+          text: 'Xu hướng tính dục',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/us/core/ValueSet/us-core-sexual-orientation',
         },
@@ -117,152 +117,152 @@ const questionnaire: Questionnaire = {
     },
     {
       linkId: 'emergency-contact',
-      text: 'Emergency Contact',
+      text: 'Người liên hệ khẩn cấp',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'emergency-contact-first-name',
-          text: 'First Name',
+          text: 'Tên',
           type: 'string',
         },
         {
           linkId: 'emergency-contact-middle-name',
-          text: 'Middle Name',
+          text: 'Tên đệm',
           type: 'string',
         },
         {
           linkId: 'emergency-contact-last-name',
-          text: 'Last Name',
+          text: 'Họ',
           type: 'string',
         },
         {
           linkId: 'emergency-contact-phone',
-          text: 'Phone',
+          text: 'Số điện thoại',
           type: 'string',
         },
       ],
     },
     {
       linkId: 'allergies',
-      text: 'Allergies',
+      text: 'Dị ứng',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'allergy-substance',
-          text: 'Substance',
+          text: 'Chất gây dị ứng',
           type: 'choice',
           answerValueSet: 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1186.8',
         },
         {
           linkId: 'allergy-reaction',
-          text: 'Reaction',
+          text: 'Phản ứng',
           type: 'string',
         },
         {
           linkId: 'allergy-onset',
-          text: 'Onset',
+          text: 'Thời điểm bắt đầu',
           type: 'dateTime',
         },
       ],
     },
     {
       linkId: 'medications',
-      text: 'Current medications',
+      text: 'Thuốc đang dùng',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'medication-code',
-          text: 'Medication Name',
+          text: 'Tên thuốc',
           type: 'choice',
           answerValueSet: 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1010.4',
         },
         {
           linkId: 'medication-note',
-          text: 'Note',
+          text: 'Ghi chú',
           type: 'string',
         },
       ],
     },
     {
       linkId: 'medical-history',
-      text: 'Medical History',
+      text: 'Tiền sử bệnh',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'medical-history-problem',
-          text: 'Problem',
+          text: 'Vấn đề sức khỏe',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/us/core/ValueSet/us-core-condition-code',
         },
         {
           linkId: 'medical-history-clinical-status',
-          text: 'Status',
+          text: 'Tình trạng',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/ValueSet/condition-clinical',
         },
         {
           linkId: 'medical-history-onset',
-          text: 'Onset',
+          text: 'Thời điểm bắt đầu',
           type: 'dateTime',
         },
       ],
     },
     {
       linkId: 'family-member-history',
-      text: 'Family Member History',
+      text: 'Tiền sử bệnh trong gia đình',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'family-member-history-problem',
-          text: 'Problem',
+          text: 'Vấn đề sức khỏe',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/us/core/ValueSet/us-core-condition-code',
         },
         {
           linkId: 'family-member-history-relationship',
-          text: 'Relationship',
+          text: 'Quan hệ',
           type: 'choice',
           answerValueSet: 'http://terminology.hl7.org/ValueSet/v3-FamilyMember',
         },
         {
           linkId: 'family-member-history-deceased',
-          text: 'Deceased',
+          text: 'Đã mất',
           type: 'boolean',
         },
       ],
     },
     {
       linkId: 'vaccination-history',
-      text: 'Vaccination History',
+      text: 'Lịch sử tiêm chủng',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'immunization-vaccine',
-          text: 'Vaccine',
+          text: 'Vắc xin',
           type: 'choice',
           answerValueSet: 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1010.6',
         },
         {
           linkId: 'immunization-date',
-          text: 'Administration Date',
+          text: 'Ngày tiêm',
           type: 'dateTime',
         },
       ],
     },
     {
       linkId: 'preferred-pharmacy',
-      text: 'Preferred Pharmacy',
+      text: 'Nhà thuốc thường dùng',
       type: 'group',
       item: [
         {
           linkId: 'preferred-pharmacy-reference',
-          text: 'Pharmacy',
+          text: 'Nhà thuốc',
           type: 'reference',
           extension: [
             {
@@ -284,13 +284,13 @@ const questionnaire: Questionnaire = {
     },
     {
       linkId: 'coverage-information',
-      text: 'Coverage Information',
+      text: 'Thông tin bảo hiểm',
       type: 'group',
       repeats: true,
       item: [
         {
           linkId: 'insurance-provider',
-          text: 'Insurance Provider',
+          text: 'Đơn vị bảo hiểm',
           type: 'reference',
           required: true,
           extension: [
@@ -311,20 +311,20 @@ const questionnaire: Questionnaire = {
         },
         {
           linkId: 'subscriber-id',
-          text: 'Subscriber ID',
+          text: 'Mã số bảo hiểm',
           type: 'string',
           required: true,
         },
         {
           linkId: 'relationship-to-subscriber',
-          text: 'Relationship to Subscriber',
+          text: 'Quan hệ với chủ thẻ',
           type: 'choice',
           answerValueSet: 'http://hl7.org/fhir/ValueSet/subscriber-relationship',
           required: true,
         },
         {
           linkId: 'related-person',
-          text: 'Subscriber Information',
+          text: 'Thông tin chủ thẻ',
           type: 'group',
           enableBehavior: 'all',
           enableWhen: [
@@ -359,27 +359,27 @@ const questionnaire: Questionnaire = {
           item: [
             {
               linkId: 'related-person-first-name',
-              text: 'First Name',
+              text: 'Tên',
               type: 'string',
             },
             {
               linkId: 'related-person-middle-name',
-              text: 'Middle Name',
+              text: 'Tên đệm',
               type: 'string',
             },
             {
               linkId: 'related-person-last-name',
-              text: 'Last Name',
+              text: 'Họ',
               type: 'string',
             },
             {
               linkId: 'related-person-dob',
-              text: 'Date of Birth',
+              text: 'Ngày sinh',
               type: 'date',
             },
             {
               linkId: 'related-person-gender-identity',
-              text: 'Gender Identity',
+              text: 'Bản dạng giới',
               type: 'choice',
               answerValueSet: 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113762.1.4.1021.32',
             },
@@ -389,35 +389,35 @@ const questionnaire: Questionnaire = {
     },
     {
       linkId: 'social-determinants-of-health',
-      text: 'Social Determinants of Health',
+      text: 'Hoàn cảnh sống',
       type: 'group',
       item: [
         {
           linkId: 'housing-status',
-          text: 'Housing Status',
+          text: 'Tình trạng chỗ ở',
           type: 'choice',
           answerValueSet: 'http://terminology.hl7.org/ValueSet/v3-LivingArrangement',
         },
         {
           linkId: 'education-level',
-          text: 'Education Level',
+          text: 'Trình độ học vấn',
           type: 'choice',
           answerValueSet: 'http://terminology.hl7.org/ValueSet/v3-EducationLevel',
         },
         {
           linkId: 'smoking-status',
-          text: 'Smoking Status',
+          text: 'Tình trạng hút thuốc',
           type: 'choice',
           answerValueSet: 'http://cts.nlm.nih.gov/fhir/ValueSet/2.16.840.1.113883.11.20.9.38',
         },
         {
           linkId: 'veteran-status',
-          text: 'Veteran Status',
+          text: 'Là cựu chiến binh',
           type: 'boolean',
         },
         {
           linkId: 'pregnancy-status',
-          text: 'Pregnancy Status',
+          text: 'Tình trạng thai kỳ',
           type: 'choice',
           code: [
             {
@@ -430,7 +430,7 @@ const questionnaire: Questionnaire = {
         },
         {
           linkId: 'estimated-delivery-date',
-          text: 'Estimated Delivery Date',
+          text: 'Ngày dự sinh',
           type: 'date',
           code: [
             {
@@ -455,91 +455,91 @@ const questionnaire: Questionnaire = {
     },
     {
       linkId: 'languages-spoken',
-      text: 'Languages Spoken',
+      text: 'Ngôn ngữ sử dụng',
       type: 'choice',
       answerValueSet: 'http://hl7.org/fhir/ValueSet/languages',
       repeats: true,
     },
     {
       linkId: 'preferred-language',
-      text: 'Preferred Language',
+      text: 'Ngôn ngữ ưu tiên',
       type: 'choice',
       answerValueSet: 'http://hl7.org/fhir/ValueSet/languages',
     },
     {
       linkId: 'consent-for-treatment',
-      text: 'Consent for Treatment',
+      text: 'Đồng ý điều trị',
       type: 'group',
       item: [
         {
           linkId: 'consent-for-treatment-signature',
-          text: 'I the undersigned patient (or authorized representative, or parent/guardian), consent to and authorize the performance of any treatments, examinations, medical services, surgical or diagnostic procedures, including lab and radiographic studies, as ordered by this office and it’s healthcare providers.',
+          text: 'Tôi, bệnh nhân ký tên dưới đây (hoặc người đại diện được ủy quyền, cha mẹ, người giám hộ), đồng ý và cho phép thực hiện việc điều trị, thăm khám, dịch vụ y tế, phẫu thuật hoặc thủ thuật chẩn đoán, gồm cả xét nghiệm và chụp X-quang, theo chỉ định của cơ sở này và nhân viên y tế của cơ sở.',
           type: 'boolean',
         },
         {
           linkId: 'consent-for-treatment-date',
-          text: 'Date',
+          text: 'Ngày',
           type: 'date',
         },
       ],
     },
     {
       linkId: 'agreement-to-pay-for-treatment',
-      text: 'Agreement to Pay for Treatment',
+      text: 'Cam kết thanh toán chi phí điều trị',
       type: 'group',
       item: [
         {
           linkId: 'agreement-to-pay-for-treatment-help',
-          text: 'I, the responsible party, hereby agree to pay all the charges submitted by this office during the course of treatment for the patient. If the patient has insurance coverage with a managed care organization, with which this office has a contractual agreement, I agree to pay all applicable co‐payments, co‐insurance and deductibles, which arise during the course of treatment for the patient. The responsible party also agrees to pay for treatment rendered to the patient, which is not considered to be a covered service by my insurer and/or a third party insurer or other payor. I understand that Sample Hospital provides charges on a sliding fee; based on family size and household annual income, and that services will not be refused due to inability to pay at the time of the visit.',
+          text: 'Tôi, người chịu trách nhiệm thanh toán, đồng ý trả mọi chi phí do cơ sở này đưa ra trong quá trình điều trị cho bệnh nhân. Nếu bệnh nhân có bảo hiểm của tổ chức quản lý chăm sóc sức khỏe đã ký hợp đồng với cơ sở này, tôi đồng ý trả các khoản đồng chi trả, đồng bảo hiểm và khấu trừ phát sinh trong quá trình điều trị. Người chịu trách nhiệm cũng đồng ý trả cho những dịch vụ điều trị không được công ty bảo hiểm của tôi, bên bảo hiểm thứ ba hoặc bên chi trả khác chấp nhận. Tôi hiểu rằng Sample Hospital tính phí linh hoạt theo số người trong gia đình và thu nhập hằng năm của hộ, và sẽ không từ chối phục vụ vì bệnh nhân không có khả năng thanh toán tại thời điểm khám.',
           type: 'boolean',
         },
         {
           linkId: 'agreement-to-pay-for-treatment-date',
-          text: 'Date',
+          text: 'Ngày',
           type: 'date',
         },
       ],
     },
     {
       linkId: 'notice-of-privacy-practices',
-      text: 'Notice of Privacy Practices',
+      text: 'Thông báo về quyền riêng tư',
       type: 'group',
       item: [
         {
           linkId: 'notice-of-privacy-practices-help',
-          text: 'Sample Hospital Notice of Privacy Practices gives information about how Sample Hospital may use and release protected health information (PHI) about you. I understand that:\n- I have the right to receive a copy of Sample Hospital’s Notice of Privacy Practices.\n- I may request a copy at any time.\n- Sample Hospital‘s Notice of Privacy Practices may be revised.',
+          text: 'Thông báo về quyền riêng tư của Sample Hospital cho biết Sample Hospital có thể sử dụng và tiết lộ thông tin sức khỏe được bảo vệ (PHI) của bạn như thế nào. Tôi hiểu rằng:\n- Tôi có quyền nhận một bản Thông báo về quyền riêng tư của Sample Hospital.\n- Tôi có thể yêu cầu một bản bất cứ lúc nào.\n- Thông báo về quyền riêng tư của Sample Hospital có thể được sửa đổi.',
           type: 'display',
         },
         {
           linkId: 'notice-of-privacy-practices-signature',
-          text: 'I acknowledge the above and that I have received a copy of Sample Hospital’s Notice of Privacy Practices.',
+          text: 'Tôi xác nhận những điều trên và đã nhận một bản Thông báo về quyền riêng tư của Sample Hospital.',
           type: 'boolean',
         },
         {
           linkId: 'notice-of-privacy-practices-date',
-          text: 'Date',
+          text: 'Ngày',
           type: 'date',
         },
       ],
     },
     {
       linkId: 'acknowledgement-for-advance-directives',
-      text: 'Acknowledgement for Advance Directives',
+      text: 'Xác nhận về chỉ thị y tế trước',
       type: 'group',
       item: [
         {
           linkId: 'acknowledgement-for-advance-directives-help',
-          text: 'An Advance Medical Directive is a document by which a person makes provision for health care decisions in the event that, in the future, he/she becomes unable to make those decisions.',
+          text: 'Chỉ thị y tế trước là văn bản trong đó một người nêu trước các quyết định về chăm sóc sức khỏe, phòng khi sau này họ không còn khả năng tự quyết định.',
           type: 'display',
         },
         {
           linkId: 'acknowledgement-for-advance-directives-signature',
-          text: 'I acknowledge I have received information about Advance Directives.',
+          text: 'Tôi xác nhận đã nhận được thông tin về chỉ thị y tế trước.',
           type: 'boolean',
         },
         {
           linkId: 'acknowledgement-for-advance-directives-date',
-          text: 'Date',
+          text: 'Ngày',
           type: 'date',
         },
       ],

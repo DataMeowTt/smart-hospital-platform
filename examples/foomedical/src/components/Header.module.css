@@ -30,17 +30,26 @@
 
 .link {
   display: block;
-  line-height: 1px;
-  padding: 8px 12px;
-  border-radius: var(--mantine-radius-sm);
+  padding: 8px 18px;
+  border-radius: 999px;
   text-decoration: none;
   color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
   font-size: var(--mantine-font-size-lg);
   font-weight: 500;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 
   &:hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+    background-color: var(--brand-mint);
+    color: var(--brand-deep);
   }
+}
+
+.linkActive,
+.linkActive:hover {
+  background-color: var(--brand-deep);
+  color: var(--mantine-color-white);
 }
 
 .linkLabel {
@@ -64,4 +73,18 @@
 
 .userActive {
   background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-8));
+}
+
+/* Tablet: shrink the logo and links so that the header stays on one line */
+@media (min-width: $mantine-breakpoint-sm) and (max-width: $mantine-breakpoint-md) {
+  .logoButton svg {
+    width: 180px !important;
+    height: auto !important;
+  }
+
+  .link {
+    padding: 8px;
+    font-size: var(--mantine-font-size-sm);
+    white-space: nowrap;
+  }
 }

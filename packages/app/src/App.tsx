@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
+import { ActionIcon, Indicator } from '@mantine/core';
 import { MEDPLUM_VERSION } from '@medplum/core';
 import type { UserConfiguration } from '@medplum/fhirtypes';
 import type { NavbarMenu } from '@medplum/react';
-import { AppShell, Loading, Logo, ScrollToTop, useMedplum } from '@medplum/react';
+import { AppShell, Loading, Logo, ScrollToTop, useMedplum, useMedplumNavigate } from '@medplum/react';
 import {
   IconAlertTriangle,
+  IconBell,
   IconBrandAsana,
   IconBuilding,
   IconDatabase,
@@ -19,11 +21,18 @@ import {
   IconReceipt,
   IconReportMedical,
   IconStar,
+  IconUserCheck,
   IconWebhook,
 } from '@tabler/icons-react';
 import type { FunctionComponent, JSX } from 'react';
 import { Suspense } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import {
+  PENDING_REQUESTS,
+  PRIMARY_DOCTOR_REQUESTS_PATH,
+  usePrimaryDoctorNotifications,
+  usePrimaryDoctorRequests,
+} from './admin/primaryDoctorRequests';
 import { AppRoutes } from './AppRoutes';
 
 import './App.css';
@@ -34,6 +43,9 @@ export function App(): JSX.Element {
   const project = medplum.getProject();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const navigate = useMedplumNavigate();
+  const doctorRequests = usePrimaryDoctorRequests(PENDING_REQUESTS);
+  usePrimaryDoctorNotifications(doctorRequests);
 
   if (medplum.isLoading()) {
     return <Loading />;
@@ -45,7 +57,22 @@ export function App(): JSX.Element {
       pathname={location.pathname}
       searchParams={searchParams}
       version={MEDPLUM_VERSION}
-      menus={userConfigToMenu(config)}
+      menus={userConfigToMenu(config, doctorRequests?.length)}
+      notifications={
+        doctorRequests && (
+          <Indicator label={doctorRequests.length} size={18} color="red" disabled={doctorRequests.length === 0}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="lg"
+              aria-label="Yêu cầu đổi bác sĩ chính"
+              onClick={() => navigate(PRIMARY_DOCTOR_REQUESTS_PATH)}
+            >
+              <IconBell />
+            </ActionIcon>
+          </Indicator>
+        )
+      }
       displayAddBookmark={!!config?.id}
       announcements={
         project?.superAdmin
@@ -80,8 +107,8 @@ export function App(): JSX.Element {
   );
 }
 
-function userConfigToMenu(config: UserConfiguration | undefined): NavbarMenu[] {
-  const result =
+function userConfigToMenu(config: UserConfiguration | undefined, doctorRequestCount: number | undefined): NavbarMenu[] {
+  const result: NavbarMenu[] =
     config?.menu?.map((menu) => ({
       title: menu.title,
       links:
@@ -91,6 +118,21 @@ function userConfigToMenu(config: UserConfiguration | undefined): NavbarMenu[] {
           icon: getIcon(link.target),
         })) || [],
     })) || [];
+
+  if (doctorRequestCount !== undefined) {
+    result.push({
+      title: 'Bác sĩ chính',
+      links: [
+        {
+          label: 'Yêu cầu đổi bác sĩ',
+          href: PRIMARY_DOCTOR_REQUESTS_PATH,
+          icon: <IconUserCheck />,
+          count: doctorRequestCount,
+          alert: doctorRequestCount > 0,
+        },
+      ],
+    });
+  }
 
   result.push({
     title: 'Settings',

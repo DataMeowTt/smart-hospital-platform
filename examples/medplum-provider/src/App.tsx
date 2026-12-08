@@ -6,7 +6,6 @@ import { useDoseSpotNotifications } from '@medplum/dosespot-react';
 import type { SpotlightLinkAction } from '@medplum/react';
 import { AppShell, Loading, Logo, useMedplum, useMedplumProfile } from '@medplum/react';
 import {
-  IconApps,
   IconBook2,
   IconCalendarEvent,
   IconClipboardCheck,
@@ -14,27 +13,21 @@ import {
   IconPill,
   IconPrinter,
   IconReceipt2,
-  IconSettingsAutomation,
-  IconUserPlus,
   IconUsers,
 } from '@tabler/icons-react';
 import type { JSX } from 'react';
-import { Suspense, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
+import { Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { hasScriptSureIdentifier } from './components/utils';
 import { useDoseSpotAccess } from './hooks/useDoseSpotAccess';
 import './index.css';
 import { ScriptSurePracticeProvider } from './scriptsure/ScriptSurePractice';
 
-const SETUP_DISMISSED_KEY = 'medplum-provider-setup-completed';
-const PROVIDER_HIDE_GET_STARTED_SETTING = 'hideGetStarted';
-
 import { EncountersPage } from './pages/encounter/EncountersPage';
 import { FaxPage } from './pages/fax/FaxPage';
-import { GetStartedPage } from './pages/getstarted/GetStartedPage';
+import { HomePage } from './pages/home/HomePage';
 import { DoseSpotFavoritesPage } from './pages/integrations/DoseSpotFavoritesPage';
 import { DoseSpotNotificationsPage } from './pages/integrations/DoseSpotNotificationsPage';
-import { IntegrationsPage } from './pages/integrations/IntegrationsPage';
 import { ScriptSurePage } from './pages/integrations/ScriptSurePage';
 import { MessagesPage } from './pages/messages/MessagesPage';
 import { CommunicationTab } from './pages/patient/CommunicationTab';
@@ -43,7 +36,6 @@ import { DocumentsPage } from './pages/patient/DocumentsPage';
 import { DoseSpotTab } from './pages/patient/DoseSpotTab';
 import { EditTab } from './pages/patient/EditTab';
 import { ExportTab } from './pages/patient/ExportTab';
-import { IntakeFormPage } from './pages/patient/IntakeFormPage';
 import { LabsPage } from './pages/patient/LabsPage';
 import { MedicationsPage } from './pages/patient/MedicationsPage';
 import { PatientPage } from './pages/patient/PatientPage';
@@ -69,31 +61,24 @@ import { SmartHealthLinkImportPage } from './pages/smart/SmartHealthLinkImportPa
 import { SmartLogo } from './pages/smart/SmartLogo';
 import { SpacesPage } from './pages/spaces/SpacesPage';
 import { TasksPage } from './pages/tasks/TasksPage';
+import { getPrimaryDoctorTag } from './utils/primary-doctor';
 
 export function App(): JSX.Element | null {
   const medplum = useMedplum();
   const profile = useMedplumProfile();
   const doseSpotCount = useDoseSpotNotifications();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const project = medplum.getProject();
-  const setupDisabledByProject =
-    project?.setting?.find((s) => s.name === PROVIDER_HIDE_GET_STARTED_SETTING)?.valueBoolean === true;
-  const [setupDismissedByUser, setSetupDismissedByUser] = useState(
-    () => localStorage.getItem(SETUP_DISMISSED_KEY) === 'true'
-  );
-  const setupDismissed = setupDisabledByProject || setupDismissedByUser;
   const { hasAccess: hasDoseSpot } = useDoseSpotAccess();
   const membership = medplum.getProjectMembership();
   const hasScriptSure = hasScriptSureIdentifier(membership);
+  const chatTag = getPrimaryDoctorTag(medplum);
+  const chatTagFilter = chatTag ? `&_tag=${chatTag.system}|${chatTag.code}` : '';
   const hasBilling = project?.features?.includes('billing') ?? false;
 
   const [shlOpened, shlHandlers] = useDisclosure(false);
-
-  const handleDismissSetup = (): void => {
-    localStorage.setItem(SETUP_DISMISSED_KEY, 'true');
-    setSetupDismissedByUser(true);
-  };
 
   // Actions with an `href` point at a `/new` route; the destination page opens its own modal from
   // the URL. `href` both routes the click and makes them real links, so they can be opened in a new
@@ -104,12 +89,6 @@ export function App(): JSX.Element | null {
       label: 'Import from SMART Health Link or Card',
       leftSection: <SmartLogo size={16} color="var(--mantine-color-dimmed)" />,
       onClick: shlHandlers.open,
-    },
-    {
-      id: 'action-new-patient-intake',
-      href: '/onboarding',
-      label: 'New Patient Intake',
-      leftSection: <IconUserPlus size={16} color="var(--mantine-color-dimmed)" />,
     },
     {
       id: 'action-new-message',
@@ -138,6 +117,7 @@ export function App(): JSX.Element | null {
   const appShellContent = (
     <AppShell
       logo={<Logo size={24} />}
+      onLogoClick={() => navigate('/')?.catch(console.error)}
       pathname={location.pathname}
       searchParams={searchParams}
       layoutVersion="v2"
@@ -160,9 +140,8 @@ export function App(): JSX.Element | null {
                     href: `/Communication?status=in-progress`,
                     notificationCount: {
                       resourceType: 'Communication',
-                      countCriteria:
-                        'status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic&_summary=count',
-                      subscriptionCriteria: `Communication?status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic`,
+                      countCriteria: `status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic${chatTagFilter}&_summary=count`,
+                      subscriptionCriteria: `Communication?status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic${chatTagFilter}`,
                     },
                   },
                   {
@@ -178,46 +157,38 @@ export function App(): JSX.Element | null {
                   { icon: <IconPrinter />, label: 'Faxes', href: '/Fax/Communication' },
                 ],
               },
-              {
-                title: 'Quick Links',
-                links: [
-                  ...(!setupDismissed
-                    ? [
-                        {
-                          icon: <IconSettingsAutomation />,
-                          label: 'Get Started',
-                          href: '/getstarted',
-                          onDismiss: handleDismissSetup,
-                        },
-                      ]
-                    : []),
-                  { icon: <IconUserPlus />, label: 'New Patient', href: '/onboarding' },
-                  { icon: <IconApps />, label: 'Integrations', href: '/integrations' },
-                  ...(hasBilling
-                    ? [{ icon: <IconReceipt2 />, label: 'Billing Settings', href: '/Settings/Billing' }]
-                    : []),
-                  ...(hasDoseSpot
-                    ? [
-                        {
-                          icon: <IconPill />,
-                          label: 'DoseSpot',
-                          href: '/dosespot',
-                          alert: true,
-                          count: doseSpotCount ?? 0,
-                        },
-                      ]
-                    : []),
-                  ...(hasScriptSure
-                    ? [
-                        {
-                          icon: <IconPill />,
-                          label: 'ScriptSure',
-                          href: '/scriptsure',
-                        },
-                      ]
-                    : []),
-                ],
-              },
+              ...(hasBilling || hasDoseSpot || hasScriptSure
+                ? [
+                    {
+                      title: 'Quick Links',
+                      links: [
+                        ...(hasBilling
+                          ? [{ icon: <IconReceipt2 />, label: 'Billing Settings', href: '/Settings/Billing' }]
+                          : []),
+                        ...(hasDoseSpot
+                          ? [
+                              {
+                                icon: <IconPill />,
+                                label: 'DoseSpot',
+                                href: '/dosespot',
+                                alert: true,
+                                count: doseSpotCount ?? 0,
+                              },
+                            ]
+                          : []),
+                        ...(hasScriptSure
+                          ? [
+                              {
+                                icon: <IconPill />,
+                                label: 'ScriptSure',
+                                href: '/scriptsure',
+                              },
+                            ]
+                          : []),
+                      ],
+                    },
+                  ]
+                : []),
             ]
           : undefined
       }
@@ -229,24 +200,11 @@ export function App(): JSX.Element | null {
         <Routes>
           {profile ? (
             <>
-              <Route path="/getstarted" element={<GetStartedPage />} />
               <Route path="/Spaces/Communication" element={<SpacesPage />}>
                 <Route index element={<SpacesPage />} />
                 <Route path=":topicId" element={<SpacesPage />} />
               </Route>
-              <Route
-                path="/"
-                element={
-                  <Navigate
-                    to={
-                      setupDismissed
-                        ? '/Patient?_count=20&_fields=name,email,gender&_sort=-_lastUpdated'
-                        : '/getstarted'
-                    }
-                    replace
-                  />
-                }
-              />
+              <Route path="/" element={<HomePage />} />
               <Route path="/Patient/new" element={<ResourceCreatePage />} />
               <Route path="/Patient/:patientId" element={<PatientPage />}>
                 <Route path="Encounter" element={<EncountersPage />} />
@@ -296,7 +254,6 @@ export function App(): JSX.Element | null {
               <Route path="/Fax/Communication/new" element={<FaxPage />} />
               <Route path="/Fax/Communication/:faxId" element={<FaxPage />} />
               <Route path="/Fax/Communication/:faxId/new" element={<FaxPage />} />
-              <Route path="/onboarding" element={<IntakeFormPage />} />
               <Route path="/Calendar/Schedule" element={<SchedulePage />} />
               <Route path="/Calendar/Schedule/:id" element={<SchedulePage />} />
               <Route path="/Calendar/Schedule/:id/settings" element={<ScheduleSettingsPage />} />
@@ -306,7 +263,6 @@ export function App(): JSX.Element | null {
               <Route path="/register" element={<RegisterPage />} />
               {hasDoseSpot && <Route path="/dosespot" element={<DoseSpotNotificationsPage />} />}
               {hasScriptSure && <Route path="/scriptsure" element={<ScriptSurePage />} />}
-              <Route path="/integrations" element={<IntegrationsPage />} />
               {/* Must precede the /:resourceType catch-alls below */}
               {hasBilling && <Route path="/Settings/Billing/*" element={<BillingSetupPage />} />}
               <Route path="/smart-health-link" element={<SmartHealthLinkImportPage />} />

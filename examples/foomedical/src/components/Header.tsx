@@ -7,15 +7,15 @@ import { IconChevronDown, IconLink, IconLogout, IconSettings, IconUserCircle } f
 import cx from 'clsx';
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
 import classes from './Header.module.css';
 import { Logo } from './Logo';
 
 const navigation = [
-  { name: 'Health Record', href: '/health-record' },
-  { name: 'Messages', href: '/Communication' },
-  { name: 'Care Plan', href: '/care-plan' },
-  { name: 'Get Care', href: '/get-care' },
+  { name: 'Hồ sơ sức khỏe', href: '/health-record' },
+  { name: 'Tin nhắn', href: '/Communication' },
+  { name: 'Kế hoạch chăm sóc', href: '/care-plan' },
+  { name: 'Đặt lịch khám', href: '/get-care' },
 ];
 
 export function Header(): JSX.Element {
@@ -27,16 +27,20 @@ export function Header(): JSX.Element {
 
   return (
     <AppShell.Header>
-      <Container>
+      <Container fluid>
         <div className={classes.inner}>
           <UnstyledButton className={classes.logoButton} onClick={() => navigate('/')?.catch(console.error)}>
             <Logo width={240} />
           </UnstyledButton>
-          <Group gap={5} className={classes.links}>
+          <Group gap={5} wrap="nowrap" className={classes.links}>
             {navigation.map((link) => (
-              <Link key={link.name} to={link.href} className={classes.link}>
+              <NavLink
+                key={link.name}
+                to={link.href}
+                className={({ isActive }) => cx(classes.link, isActive && classes.linkActive)}
+              >
                 {link.name}
-              </Link>
+              </NavLink>
             ))}
           </Group>
           <Menu
@@ -49,7 +53,7 @@ export function Header(): JSX.Element {
           >
             <Menu.Target>
               <UnstyledButton className={cx(classes.user, { [classes.userActive]: userMenuOpened })}>
-                <Group gap={7}>
+                <Group gap={7} wrap="nowrap">
                   <ResourceAvatar radius="xl" value={profile} />
                   <IconChevronDown size={12} stroke={1.5} />
                 </Group>
@@ -60,25 +64,25 @@ export function Header(): JSX.Element {
                 leftSection={<IconUserCircle size={16} color={theme.colors.red[6]} stroke={1.5} />}
                 onClick={() => navigate('/account/profile')?.catch(console.error)}
               >
-                Your profile
+                Thông tin cá nhân
               </Menu.Item>
               <Menu.Item
                 leftSection={<IconSettings size={16} color={theme.colors.blue[6]} stroke={1.5} />}
-                onClick={() => navigate('/account/profile')?.catch(console.error)}
+                onClick={() => navigate('/settings')?.catch(console.error)}
               >
-                Settings
+                Cài đặt
               </Menu.Item>
               <Menu.Item
                 leftSection={<IconLink size={16} color={theme.colors.teal[6]} stroke={1.5} />}
                 onClick={() => navigate('/smart-health-links')?.catch(console.error)}
               >
-                SMART Health Links
+                Chia sẻ hồ sơ
               </Menu.Item>
               <Menu.Item
                 leftSection={<IconLogout size={16} color={theme.colors.gray[6]} stroke={1.5} />}
                 onClick={() => navigate('/signout')?.catch(console.error)}
               >
-                Sign out
+                Đăng xuất
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>

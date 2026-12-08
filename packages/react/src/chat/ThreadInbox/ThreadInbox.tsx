@@ -6,7 +6,15 @@ import { useDisclosure } from '@mantine/hooks';
 import { showNotification } from '@mantine/notifications';
 import type { SearchRequest } from '@medplum/core';
 import { isReference, normalizeErrorString, Operator, parseSearchRequest } from '@medplum/core';
-import type { Communication, DocumentReference, Patient, Practitioner, Reference, Resource } from '@medplum/fhirtypes';
+import type {
+  Coding,
+  Communication,
+  DocumentReference,
+  Patient,
+  Practitioner,
+  Reference,
+  Resource,
+} from '@medplum/fhirtypes';
 import { useThreadInbox } from '@medplum/react-hooks';
 import { IconMessageCircle, IconPlus } from '@tabler/icons-react';
 import type { JSX, ReactNode } from 'react';
@@ -62,6 +70,8 @@ export interface ThreadInboxProps {
   readonly newTopicOpened?: boolean;
   readonly onNewTopicOpen?: () => void;
   readonly onNewTopicClose?: () => void;
+  /** When set, only threads with this `meta.tag` are listed or opened, and their participants cannot be changed. */
+  readonly requiredTag?: Coding;
 }
 
 export function ThreadInbox(props: ThreadInboxProps): JSX.Element {
@@ -86,6 +96,7 @@ export function ThreadInbox(props: ThreadInboxProps): JSX.Element {
     allowPatientSelection = false,
     onNewTopicOpen,
     onNewTopicClose,
+    requiredTag,
   } = props;
 
   const [internalModalOpened, { open: openInternalModal, close: closeInternalModal }] = useDisclosure(false);
@@ -126,6 +137,7 @@ export function ThreadInbox(props: ThreadInboxProps): JSX.Element {
   } = useThreadInbox({
     query,
     threadId,
+    requiredTag,
   });
 
   const threadSubject = selectedThread?.subject;
@@ -259,7 +271,7 @@ export function ThreadInbox(props: ThreadInboxProps): JSX.Element {
               uploadEnabled={uploadEnabled}
               onViewInDocuments={onViewInDocuments}
               onStatusChange={handleTopicStatusChangeWithErrorHandling}
-              onOpenSettings={isDraft(thread) ? undefined : openEditModal}
+              onOpenSettings={isDraft(thread) || requiredTag ? undefined : openEditModal}
               onMessageSent={handleMessageSent}
             />
           )}

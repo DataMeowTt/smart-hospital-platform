@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 import { getReferenceString } from '@medplum/core';
-import type { Communication } from '@medplum/fhirtypes';
+import type { Coding, Communication } from '@medplum/fhirtypes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMedplum } from '../MedplumProvider/MedplumProvider.context';
 
 export interface UseThreadInboxOptions {
   query: string;
   threadId: string | undefined;
+  /** When set, only threads with this `meta.tag` are listed or opened, including threads that have no messages yet. */
+  requiredTag?: Coding;
 }
 
 export interface UseThreadInboxReturn {
@@ -28,10 +30,13 @@ It also provides a function to update the status of the selected thread.
 
 @param query - The query to fetch all communications.
 @param threadId - The id of the thread to select.
+@param requiredTag - When set, only threads with this tag are listed or opened.
 @returns The thread messages and selected thread.
 @returns A function to update the status of the selected thread.
 */
-export function useThreadInbox({ query, threadId }: UseThreadInboxOptions): UseThreadInboxReturn {
+export function useThreadInbox({ query, threadId, requiredTag }: UseThreadInboxOptions): UseThreadInboxReturn {
+  const tagSystem = requiredTag?.system;
+  const tagCode = requiredTag?.code;
   const medplum = useMedplum();
   const [loading, setLoading] = useState(true);
   const [memoizedQuery, setMemoizedQuery] = useState(query);
@@ -55,7 +60,11 @@ export function useThreadInbox({ query, threadId }: UseThreadInboxOptions): UseT
       const searchParams = new URLSearchParams(memoizedQuery);
       searchParams.append('identifier:not', 'http://medplum.com/ai-message|');
       searchParams.append('part-of:missing', 'true');
-      searchParams.append('_has:Communication:part-of:_id:not', 'null');
+      if (tagCode) {
+        searchParams.append('_tag', `${tagSystem}|${tagCode}`);
+      } else {
+        searchParams.append('_has:Communication:part-of:_id:not', 'null');
+      }
 
       const bundle = await medplum.search('Communication', searchParams.toString(), { cache: 'no-cache' });
       if (requestId !== loadRequestIdRef.current) {
@@ -118,14 +127,14 @@ export function useThreadInbox({ query, threadId }: UseThreadInboxOptions): UseT
       }
 
       const threadsWithReplies = parents
-        .map((parent) => {
+        .map((parent): [Communication, Communication | undefined] => {
           const safeId = parent.id?.replaceAll('-', '') || '';
           const alias = `thread_${safeId}`;
           const childList = response.data[alias] as Communication[] | undefined;
           const lastMessage = childList && childList.length > 0 ? childList[0] : undefined;
           return [parent, lastMessage];
         })
-        .filter((thread): thread is [Communication, Communication] => thread[1] !== undefined);
+        .filter((thread) => tagCode || thread[1] !== undefined);
 
       setThreadMessages(threadsWithReplies);
     } finally {
@@ -133,7 +142,7 @@ export function useThreadInbox({ query, threadId }: UseThreadInboxOptions): UseT
         setLoading(false);
       }
     }
-  }, [medplum, memoizedQuery]);
+  }, [medplum, memoizedQuery, tagSystem, tagCode]);
 
   useEffect(() => {
     fetchAllCommunications().catch((err: Error) => {
@@ -154,14 +163,19 @@ export function useThreadInbox({ query, threadId }: UseThreadInboxOptions): UseT
         return;
       }
 
+      const selectThread = (thread: Communication): void => {
+        const allowed = !tagCode || thread.meta?.tag?.some((t) => t.system === tagSystem && t.code === tagCode);
+        setSelectedThread(allowed ? thread : undefined);
+      };
+
       const communication: Communication = await medplum.readResource('Communication', threadId);
       if (communication.partOf === undefined) {
-        setSelectedThread(communication);
+        selectThread(communication);
       } else {
         const parentRef = communication.partOf[0].reference;
         if (parentRef) {
           const parent = await medplum.readReference({ reference: parentRef });
-          setSelectedThread(parent as Communication);
+          selectThread(parent as Communication);
         }
       }
     };
@@ -169,7 +183,7 @@ export function useThreadInbox({ query, threadId }: UseThreadInboxOptions): UseT
     fetchThread().catch((err: Error) => {
       setError(err);
     });
-  }, [threadId, threadMessages, medplum]);
+  }, [threadId, threadMessages, medplum, tagSystem, tagCode]);
 
   const handleThreadStatusChange = (newStatus: Communication['status']): void => {
     if (!selectedThread) {

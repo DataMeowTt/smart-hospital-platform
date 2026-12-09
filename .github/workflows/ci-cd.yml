@@ -1,0 +1,206 @@
+# CI/CD: mỗi lần push lên main, chỉ làm phần việc tương ứng với phần code đã đổi.
+#
+#   server đổi -> test server -> build image -> deploy rolling (nếu môi trường đang bật)
+#   web đổi    -> test app    ->               -> build lại web, đưa lên S3/CloudFront
+#   infra đổi  ->                              -> terraform apply
+#
+# Môi trường đang tắt thì chỉ test và build image; lần env-up sau tự dùng bản mới nhất.
+# Pull request: chỉ chạy test, không build, không deploy.
+# Chạy tay (workflow_dispatch): làm tất cả các bước.
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.server == 'true' }}
+      web: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.web == 'true' }}
+      infra: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.infra == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            server:
+              - 'packages/server/**'
+              - 'packages/core/**'
+              - 'packages/fhir-router/**'
+              - 'packages/definitions/**'
+              - 'packages/ccda/**'
+              - 'packages/fhirtypes/**'
+              - 'packages/bot-layer/**'
+              - 'deploy/spaces/Dockerfile'
+              - 'deploy/spaces/Dockerfile.dockerignore'
+              - 'package-lock.json'
+            web:
+              - 'apps/**'
+              - 'packages/app/**'
+              - 'packages/react/**'
+              - 'packages/react-hooks/**'
+              - 'packages/core/**'
+              - 'packages/fhirtypes/**'
+              - 'packages/definitions/**'
+              - 'packages/mock/**'
+              - 'aliases.mjs'
+              - 'scripts/demo/snapshot.json'
+              - 'package-lock.json'
+            infra:
+              - 'infra/env/**'
+
+  test-server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: PostgreSQL và Redis (docker-compose.yml như máy local)
+        run: |
+          docker compose up -d
+          # Chờ server PostgreSQL thật (sau bước init) nhận kết nối TCP và đã có database test
+          for i in $(seq 1 60); do
+            if docker compose exec -T postgres pg_isready -h 127.0.0.1 -U medplum >/dev/null 2>&1 \
+              && docker compose exec -T postgres psql -h 127.0.0.1 -U medplum -d medplum_test -c 'SELECT 1' >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs postgres
+          exit 1
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build các package mà server phụ thuộc
+        run: npx turbo run build --filter='@medplum/server^...'
+
+      - name: Tạo dữ liệu nền cho database test
+        working-directory: packages/server
+        run: npm run test:seed
+
+      - name: Test phần nghiệp vụ của dự án
+        working-directory: packages/server
+        run: npx vitest run src/booking src/primarydoctor src/consent src/config
+
+  test-web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build các package mà 2 app phụ thuộc
+        run: npx turbo run build --filter='foomedical^...' --filter='medplum-provider^...'
+
+      - name: Test cổng bệnh nhân
+        working-directory: apps/patient
+        run: npm test
+
+      - name: Test ứng dụng bác sĩ
+        working-directory: apps/doctor
+        run: npm test
+
+  build-image:
+    needs: [changes, test-server]
+    if: github.event_name != 'pull_request' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      image_tag: ${{ steps.build.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-southeast-1
+
+      - uses: docker/setup-buildx-action@v3
+
+      - id: build
+        run: scripts/aws/build-image.sh
+
+  deploy:
+    needs: [changes, test-server, test-web, build-image]
+    # Chạy khi không có job nào lỗi; job bị bỏ qua (phần code đó không đổi) thì không sao
+    if: >-
+      always() && github.event_name != 'pull_request'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && (needs.changes.outputs.server == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.infra == 'true')
+    runs-on: ubuntu-latest
+    environment: aws
+    timeout-minutes: 60
+    # Dùng chung nhóm với env-up/env-down: không deploy trong lúc đang dựng hoặc gỡ
+    concurrency:
+      group: aws-env
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        if: needs.changes.outputs.web == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-southeast-1
+          role-duration-seconds: 3600
+
+      - name: npm ci
+        if: needs.changes.outputs.web == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: deploy
+        env:
+          IMAGE_TAG: ${{ needs.build-image.outputs.image_tag }}
+          INFRA: ${{ needs.changes.outputs.infra }}
+          WEB: ${{ needs.changes.outputs.web }}
+        run: |
+          args=()
+          if [[ -n "$IMAGE_TAG" ]]; then args+=(--image-tag "$IMAGE_TAG"); fi
+          if [[ "$INFRA" == "true" ]]; then args+=(--infra); fi
+          if [[ "$WEB" == "true" ]]; then args+=(--web); fi
+          scripts/aws/deploy.sh "${args[@]}" | tee deploy.log
+
+      - name: Tóm tắt
+        if: always()
+        run: |
+          {
+            echo '### Deploy'
+            echo '```'
+            tail -n 15 deploy.log 2>/dev/null || echo 'Không có log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

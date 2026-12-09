@@ -127,6 +127,7 @@ const integerKeys = new Set([
   'bcryptHashSalt',
   'base64BinaryMaxBytes',
   'defaultAuthRateLimit',
+  'defaultLoginRateLimit',
   'defaultMfaRateLimit',
   'defaultFhirQuota',
   'defaultRateLimit',

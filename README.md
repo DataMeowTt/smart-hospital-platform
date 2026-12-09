@@ -266,6 +266,7 @@ Kiểm thử giao diện đăng nhập bằng Playwright: xem [packages/e2e/READ
 
 ## Triển khai và giám sát
 
+- [infra/README.md](infra/README.md): triển khai lên AWS bằng Terraform (dựng khi cần, gỡ hẳn sau khi dùng).
 - [deploy/spaces/README.md](deploy/spaces/README.md): dựng môi trường staging bằng Docker Compose và Caddy (HTTPS).
 - [deploy/observability/README.md](deploy/observability/README.md): thu metrics qua OpenTelemetry, dashboard Grafana, cảnh báo Prometheus và kịch bản nghiệm thu.
 

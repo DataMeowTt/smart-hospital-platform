@@ -120,3 +120,11 @@ AGENTS.md
 temp/
 # Synthea download cache and generated synthetic records (scripts/synthea)
 .synthea/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log

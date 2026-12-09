@@ -6,10 +6,15 @@ import { MEDPLUM_VERSION } from '@medplum/core';
 import type { NavbarLink, NavbarMenu } from '@medplum/react';
 import { AppShell, Loading, Logo, ScrollToTop, useMedplum, useMedplumNavigate } from '@medplum/react';
 import {
+  IconArrowsExchange,
   IconBell,
   IconCalendarEvent,
+  IconChartBar,
   IconClipboardCheck,
   IconClock,
+  IconFileSpreadsheet,
+  IconHistory,
+  IconHome,
   IconId,
   IconLock,
   IconPill,
@@ -21,6 +26,10 @@ import {
 import type { JSX } from 'react';
 import { Suspense } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
+import { ACTIVITY_LOG_PATH } from './admin/ActivityLogPage';
+import { CANCEL_REASONS_PATH } from './admin/CancelReasonsPage';
+import { REFERRAL_REPORT_PATH } from './admin/ReferralReportPage';
+import { VISIT_REPORT_PATH } from './admin/VisitReportPage';
 import {
   PENDING_REQUESTS,
   PRIMARY_DOCTOR_REQUESTS_PATH,
@@ -75,6 +84,9 @@ export function App(): JSX.Element {
   );
 }
 
+// In the link, so the column also appears for admins who already have a saved list layout
+const PRESCRIPTION_FIELDS = 'id,_lastUpdated,subject,medication[x],requester,status';
+
 function getMenus(medplum: MedplumClient, doctorRequestCount: number | undefined): NavbarMenu[] {
   const people: NavbarLink[] = [
     { label: 'Bệnh nhân', href: '/Patient', icon: <IconUsers /> },
@@ -97,15 +109,25 @@ function getMenus(medplum: MedplumClient, doctorRequestCount: number | undefined
   }
 
   return [
+    { links: [{ label: 'Trang chủ', href: '/', icon: <IconHome /> }] },
     { title: 'Quản lý', links: people },
     {
       title: 'Khám chữa bệnh',
       links: [
         { label: 'Lịch hẹn', href: '/Appointment', icon: <IconCalendarEvent /> },
+        { label: 'Lý do hủy lịch', href: CANCEL_REASONS_PATH, icon: <IconChartBar /> },
         { label: 'Lịch làm việc', href: '/Schedule', icon: <IconClock /> },
         { label: 'Công việc', href: '/Task', icon: <IconClipboardCheck /> },
         { label: 'Kết quả xét nghiệm', href: '/DiagnosticReport', icon: <IconReportMedical /> },
-        { label: 'Đơn thuốc', href: '/MedicationRequest', icon: <IconPill /> },
+        { label: 'Đơn thuốc', href: `/MedicationRequest?_fields=${PRESCRIPTION_FIELDS}`, icon: <IconPill /> },
+      ],
+    },
+    {
+      title: 'Báo cáo',
+      links: [
+        { label: 'Báo cáo lượt khám', href: VISIT_REPORT_PATH, icon: <IconFileSpreadsheet /> },
+        { label: 'Giới thiệu bác sĩ', href: REFERRAL_REPORT_PATH, icon: <IconArrowsExchange /> },
+        { label: 'Nhật ký thao tác', href: ACTIVITY_LOG_PATH, icon: <IconHistory /> },
       ],
     },
     { title: 'Hệ thống', links: system },

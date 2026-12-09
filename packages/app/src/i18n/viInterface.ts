@@ -1136,4 +1136,8 @@ Failed to fetch | Không kết nối được máy chủ
 All OK | Thành công
 Home | Trang chủ
 Sign In | Đăng nhập
+Month | Tháng
+Week | Tuần
+Day | Ngày
+Blocked | Bận
 `;

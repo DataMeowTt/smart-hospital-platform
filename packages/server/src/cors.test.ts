@@ -124,7 +124,21 @@ describe('CORS', () => {
     }
   });
 
-  test.each(['/api/fhir/R4/Patient', '/projects/123/fhir/R4/Patient', '/api/projects/123/fhir/R4/Patient'])(
+  test.each(['/consent', '/consent/terms'])('Allow consent path %s', (path) => {
+    const req = {
+      header: () => 'http://localhost:3001',
+      path,
+    } as unknown as Request;
+    const callback = vi.fn();
+    getConfig().allowedOrigins = '*';
+    corsOptions(req, callback);
+    expect(callback).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ credentials: true, origin: 'http://localhost:3001' })
+    );
+  });
+
+  test.each(['/api/fhir/R4/Patient','/projects/123/fhir/R4/Patient', '/api/projects/123/fhir/R4/Patient'])(
     'Allow mounted FHIR path %s',
     (path) => {
       const req = {

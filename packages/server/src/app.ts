@@ -55,6 +55,7 @@ import { oauthRouter } from './oauth/routes';
 import { openApiHandler } from './openapi';
 import { cleanupOtelHeartbeat, initOtelHeartbeat } from './otel/otel';
 import { primaryDoctorRouter } from './primarydoctor/routes';
+import { reportsRouter } from './reports/routes';
 import { closeRateLimiter, rateLimitHandler } from './ratelimit';
 import { closeRedis, initRedis } from './redis';
 import { scimRouter } from './scim/routes';
@@ -273,6 +274,7 @@ export async function initApp(app: Express, config: MedplumServerConfig): Promis
   apiRouter.use('/primary-doctor/', primaryDoctorRouter);
   apiRouter.use('/booking/', bookingRouter);
   apiRouter.use('/consent/', consentRouter);
+  apiRouter.use('/reports/', reportsRouter);
   apiRouter.use('/scim/v2/', scimRouter);
   apiRouter.use('/shl/', smartHealthLinkRouter);
   apiRouter.use('/storage/', storageRouter);

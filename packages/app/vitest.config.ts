@@ -36,6 +36,7 @@ export default defineConfig({
       '@medplum/core': resolve(import.meta.dirname, '../core/src'),
       '@medplum/react': resolve(import.meta.dirname, '../react/src'),
       '@medplum/react-hooks': resolve(import.meta.dirname, '../react-hooks/src'),
+      '@medplum/react-scheduling': resolve(import.meta.dirname, '../react-scheduling/src'),
     },
   },
   test: {

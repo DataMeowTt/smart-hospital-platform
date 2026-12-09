@@ -28,14 +28,16 @@ import {
   useMedplum,
 } from '@medplum/react';
 import { useSearchOne } from '@medplum/react-hooks';
-import { IconCalendarRepeat, IconClockHour4, IconFileCheck, IconNotes, IconTrash } from '@tabler/icons-react';
+import { IconCalendarRepeat, IconClockHour4, IconFileCheck, IconNotes, IconTrash, IconUserX } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
+  announceCancelled,
   formatMinutesLeft,
   getConfirmDeadline,
   getMinutesLeft,
+  getReplacedReference,
   isPatientBooking,
   URGENT_MINUTES,
 } from '../../utils/booking';
@@ -44,6 +46,8 @@ import { showErrorNotification } from '../../utils/notifications';
 import classes from './AppointmentDetails.module.css';
 import { CreateEncounterForm } from './CreateEncounterForm';
 import { ProposeTimesModal } from './ProposeTimesModal';
+import { DeclineRescheduleButton, RescheduleRequestAlert } from './RescheduleRequest';
+import { WaitlistQueue } from './WaitlistQueue';
 
 // Medplum `serviceType` values may include an extension linking to a
 // HealthcareService; if present, use that as our display name first.
@@ -62,10 +66,11 @@ function ServiceTypeDisplay(props: { value: CodeableConcept }): JSX.Element {
  * Shows when a pending patient booking is cancelled automatically if nobody confirms it.
  * @param props - The component props.
  * @param props.deadline - The confirmation deadline.
+ * @param props.reschedule - True if the patient is waiting for a request to move a visit.
  * @returns The alert.
  */
-function ConfirmDeadline(props: { readonly deadline: Date }): JSX.Element {
-  const { deadline } = props;
+function ConfirmDeadline(props: { readonly deadline: Date; readonly reschedule?: boolean }): JSX.Element {
+  const { deadline, reschedule } = props;
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -76,7 +81,7 @@ function ConfirmDeadline(props: { readonly deadline: Date }): JSX.Element {
     <Alert
       color={minutesLeft < URGENT_MINUTES ? 'red' : 'yellow'}
       icon={<IconClockHour4 size={16} />}
-      title="Bệnh nhân đang chờ xác nhận"
+      title={reschedule ? 'Bệnh nhân đang chờ duyệt đổi lịch' : 'Bệnh nhân đang chờ xác nhận'}
     >
       Tự hủy lúc {formatDateTime(deadline.toISOString())} ({formatMinutesLeft(minutesLeft)}) nếu chưa xác nhận.
     </Alert>
@@ -190,6 +195,8 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
   }, [medplum, appointment, onChange]);
 
   const confirmable = appointment.status === 'pending';
+  // A patient's request to move a confirmed visit: confirming it approves the move
+  const replaced = confirmable ? getReplacedReference(appointment) : undefined;
   const [confirmLoading, setConfirmLoading] = useState(false);
   const handleConfirm = useCallback(async () => {
     if (!confirmable) {
@@ -220,6 +227,13 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
           resource: slot,
         });
       });
+      if (replaced) {
+        // The server cancelled the old visit as part of the move
+        announceCancelled(
+          medplum,
+          await medplum.readReference<Appointment>({ reference: replaced }, { cache: 'reload' })
+        );
+      }
       if (updatedAppointment) {
         onChange?.(updatedAppointment);
       }
@@ -228,10 +242,27 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
     } finally {
       setConfirmLoading(false);
     }
-  }, [medplum, appointment, confirmable, onChange]);
+  }, [medplum, appointment, confirmable, replaced, onChange]);
+
+  // A visit that has started can be marked as missed, so the no-show rate can be counted
+  const noshowable =
+    ['booked', 'arrived', 'checked-in'].includes(appointment.status) &&
+    !!appointment.start &&
+    new Date(appointment.start).getTime() <= Date.now();
+  const [noshowLoading, setNoshowLoading] = useState(false);
+  const handleNoshow = useCallback(async () => {
+    setNoshowLoading(true);
+    try {
+      onChange?.(await medplum.updateResource({ ...appointment, status: 'noshow' }));
+    } catch (err) {
+      showErrorNotification(err);
+    } finally {
+      setNoshowLoading(false);
+    }
+  }, [medplum, appointment, onChange]);
 
   const deadline = getConfirmDeadline(appointment);
-  const proposable = confirmable && isPatientBooking(appointment);
+  const proposable = confirmable && isPatientBooking(appointment) && !replaced;
   const [proposeOpened, setProposeOpened] = useState(false);
 
   const sortedParticipants = appointment.participant
@@ -254,7 +285,8 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
     <Stack gap="md" className={classes.AppointmentDetails}>
       <Divider />
 
-      {deadline && <ConfirmDeadline deadline={deadline} />}
+      {replaced && <RescheduleRequestAlert appointment={appointment} replaced={replaced} />}
+      {deadline && <ConfirmDeadline deadline={deadline} reschedule={!!replaced} />}
 
       {!hasPatient && <UpdateAppointmentForm appointment={props.appointment} />}
 
@@ -302,6 +334,8 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
         )}
       </dl>
 
+      {hasPatient && <WaitlistQueue appointment={appointment} />}
+
       <Divider />
 
       {encounterLoading && (
@@ -337,9 +371,10 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
           variant="outline"
           leftSection={<IconFileCheck size={16} />}
         >
-          Confirm Appointment
+          {replaced ? 'Duyệt đổi lịch' : 'Confirm Appointment'}
         </Button>
       )}
+      {replaced && <DeclineRescheduleButton appointment={appointment} onDeclined={onChange} />}
       {proposable && (
         <>
           <Button
@@ -357,6 +392,17 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
             onProposed={(updated) => onChange?.(updated)}
           />
         </>
+      )}
+      {noshowable && (
+        <Button
+          loading={noshowLoading}
+          onClick={handleNoshow}
+          variant="outline"
+          color="gray"
+          leftSection={<IconUserX size={16} />}
+        >
+          Bệnh nhân không đến
+        </Button>
       )}
       <Tooltip label={cancelTooltip} disabled={!cancelTooltip}>
         <Button

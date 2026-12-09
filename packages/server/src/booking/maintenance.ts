@@ -14,6 +14,7 @@ import {
   formatClinicTime,
   getBookingSettings,
   getExpiresAt,
+  getReplacedReference,
   hasBookingTag,
   PATIENT_BOOKING_TAG,
   REMINDERS,
@@ -22,6 +23,7 @@ import type { Notice } from './notify';
 import { createNotice, emailNotice } from './notify';
 import { isExpired } from './proposals';
 import { closeBookingTasks } from './tasks';
+import { fillWaitlists } from './waitlist';
 
 export interface BookingMaintenanceResult {
   /** Pending appointments cancelled because no doctor confirmed them in time. */
@@ -30,6 +32,8 @@ export interface BookingMaintenanceResult {
   proposalsExpired: number;
   /** Reminders sent for booked appointments. */
   reminders: number;
+  /** Freed times booked for patients on the waiting list. */
+  waitlistBooked: number;
 }
 
 const PAGE_SIZE = 1000;
@@ -61,10 +65,13 @@ export async function runBookingMaintenance(
     expired: await expirePendingAppointments(systemRepo, now),
     proposalsExpired: await expireProposals(systemRepo, now),
     reminders: await sendReminders(systemRepo, now),
+    // After expiry, so times freed this run go to waiting patients straight away
+    waitlistBooked: await fillWaitlists(systemRepo, now),
   };
   incrementCounter('medplum.booking.expired', undefined, result.expired);
   incrementCounter('medplum.booking.proposals_expired', undefined, result.proposalsExpired);
   incrementCounter('medplum.booking.reminders', undefined, result.reminders);
+  incrementCounter('medplum.booking.waitlist_booked', undefined, result.waitlistBooked);
   return result;
 }
 
@@ -141,13 +148,16 @@ async function expireAppointment(
       return false;
     }
 
+    const replaced = getReplacedReference(appointment);
     // Same changes as Appointment/$cancel, which cannot run here because it needs SERIALIZABLE
     const cancelled = await txRepo.updateResource<Appointment>({
       ...appointment,
       status: 'cancelled',
       cancelationReason: {
         coding: [{ system: BOOKING_SYSTEM, code: EXPIRED_REASON }],
-        text: 'Bác sĩ chưa xác nhận kịp, lịch hẹn đã tự hủy',
+        text: replaced
+          ? 'Bác sĩ chưa duyệt kịp, yêu cầu đổi lịch đã tự hủy'
+          : 'Bác sĩ chưa xác nhận kịp, lịch hẹn đã tự hủy',
       },
     });
     for (const slot of appointment.slot ?? []) {
@@ -171,7 +181,19 @@ async function expireAppointment(
     });
 
     const patient = getPatient(cancelled);
-    if (patient) {
+    if (patient && replaced) {
+      const old = await txRepo.readReference<Appointment>({ reference: replaced });
+      notice = {
+        patient,
+        code: 'expired',
+        about: cancelled,
+        subject: 'Yêu cầu đổi lịch đã hết hạn',
+        text:
+          `Bác sĩ chưa duyệt kịp yêu cầu đổi lịch sang ${formatClinicTime(cancelled.start)}. ` +
+          `Lịch cũ lúc ${formatClinicTime(old.start)} vẫn giữ nguyên.`,
+      };
+      await createNotice(txRepo, projectId, notice);
+    } else if (patient) {
       notice = {
         patient,
         code: 'expired',

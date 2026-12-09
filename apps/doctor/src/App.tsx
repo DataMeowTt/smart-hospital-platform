@@ -7,15 +7,16 @@ import type { SpotlightLinkAction } from '@medplum/react';
 import { AppShell, Loading, Logo, useMedplum, useMedplumProfile } from '@medplum/react';
 import {
   IconBook2,
-  IconCalendarEvent,
   IconClipboardCheck,
+  IconClock,
+  IconHome,
   IconMail,
   IconPill,
   IconReceipt2,
   IconUsers,
 } from '@tabler/icons-react';
 import type { JSX } from 'react';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { hasScriptSureIdentifier } from './components/utils';
 import { useDoseSpotAccess } from './hooks/useDoseSpotAccess';
@@ -38,6 +39,7 @@ import { LabsPage } from './pages/patient/LabsPage';
 import { MedicationsPage } from './pages/patient/MedicationsPage';
 import { PatientPage } from './pages/patient/PatientPage';
 import { PatientSearchPage } from './pages/patient/PatientSearchPage';
+import { QuestionnairesTab } from './pages/patient/QuestionnairesTab';
 import { ScriptSureTab } from './pages/patient/ScriptSureTab';
 import { TasksTab } from './pages/patient/TasksTab';
 import { TimelineTab } from './pages/patient/TimelineTab';
@@ -59,6 +61,7 @@ import { SmartHealthLinkImportPage } from './pages/smart/SmartHealthLinkImportPa
 import { SmartLogo } from './pages/smart/SmartLogo';
 import { SpacesPage } from './pages/spaces/SpacesPage';
 import { TasksPage } from './pages/tasks/TasksPage';
+import { WRONG_ACCOUNT_PARAM } from './utils/account';
 import { getPrimaryDoctorTag } from './utils/primary-doctor';
 
 export function App(): JSX.Element | null {
@@ -104,7 +107,18 @@ export function App(): JSX.Element | null {
 
   const taskOwnerFilter = profile && !medplum.isProjectAdmin() ? `owner=${getReferenceString(profile)}&` : '';
 
-  if (medplum.isLoading()) {
+  // Only doctors use this app: patients are signed out and sent to sign in again
+  const wrongAccount = !!profile && profile.resourceType !== 'Practitioner';
+  useEffect(() => {
+    if (wrongAccount) {
+      medplum
+        .signOut()
+        .then(() => navigate(`/signin?${WRONG_ACCOUNT_PARAM}=1`, { replace: true }))
+        .catch(console.error);
+    }
+  }, [medplum, navigate, wrongAccount]);
+
+  if (medplum.isLoading() || wrongAccount) {
     return null;
   }
 
@@ -119,28 +133,19 @@ export function App(): JSX.Element | null {
       menus={
         profile
           ? [
+              { links: [{ icon: <IconHome />, label: 'Trang chủ', href: '/' }] },
               {
+                title: 'Khám chữa bệnh',
                 links: [
-                  { icon: <IconBook2 />, label: 'Spaces', href: '/Spaces/Communication' },
                   {
                     icon: <IconUsers />,
-                    label: 'Patients',
+                    label: 'Bệnh nhân',
                     href: '/Patient?_count=20&_fields=name,email,gender&_sort=-_lastUpdated',
                   },
-                  { icon: <IconCalendarEvent />, label: 'Schedule', href: `/Calendar/Schedule` },
-                  {
-                    icon: <IconMail />,
-                    label: 'Messages',
-                    href: `/Communication?status=in-progress`,
-                    notificationCount: {
-                      resourceType: 'Communication',
-                      countCriteria: `status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic${chatTagFilter}&_summary=count`,
-                      subscriptionCriteria: `Communication?status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic${chatTagFilter}`,
-                    },
-                  },
+                  { icon: <IconClock />, label: 'Lịch làm việc', href: `/Calendar/Schedule` },
                   {
                     icon: <IconClipboardCheck />,
-                    label: 'Tasks',
+                    label: 'Công việc',
                     href: `/Task?${taskOwnerFilter}_sort=-_lastUpdated&status=requested,ready,received,accepted,in-progress,draft`,
                     notificationCount: {
                       resourceType: 'Task',
@@ -150,13 +155,29 @@ export function App(): JSX.Element | null {
                   },
                 ],
               },
+              {
+                title: 'Trao đổi',
+                links: [
+                  {
+                    icon: <IconMail />,
+                    label: 'Tin nhắn',
+                    href: `/Communication?status=in-progress`,
+                    notificationCount: {
+                      resourceType: 'Communication',
+                      countCriteria: `status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic${chatTagFilter}&_summary=count`,
+                      subscriptionCriteria: `Communication?status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic${chatTagFilter}`,
+                    },
+                  },
+                  { icon: <IconBook2 />, label: 'Trợ lý AI', href: '/Spaces/Communication' },
+                ],
+              },
               ...(hasBilling || hasDoseSpot || hasScriptSure
                 ? [
                     {
-                      title: 'Quick Links',
+                      title: 'Tiện ích',
                       links: [
                         ...(hasBilling
-                          ? [{ icon: <IconReceipt2 />, label: 'Billing Settings', href: '/Settings/Billing' }]
+                          ? [{ icon: <IconReceipt2 />, label: 'Cài đặt thanh toán', href: '/Settings/Billing' }]
                           : []),
                         ...(hasDoseSpot
                           ? [
@@ -212,6 +233,7 @@ export function App(): JSX.Element | null {
                 {hasDoseSpot && <Route path="dosespot" element={<DoseSpotTab />} />}
                 {hasScriptSure && <Route path="scriptsure" element={<ScriptSureTab />} />}
                 <Route path="timeline" element={<TimelineTab />} />
+                <Route path="questionnaires" element={<QuestionnairesTab />} />
                 <Route path="export" element={<ExportTab />} />
                 <Route path="ServiceRequest" element={<LabsPage tab="open" />} />
                 <Route path="ServiceRequest/:serviceRequestId" element={<LabsPage tab="open" />} />

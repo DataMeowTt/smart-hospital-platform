@@ -38,6 +38,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const app = express();
+const CANCEL_BODY = { reasonCode: 'schedule-conflict' };
 
 describe('Booking', () => {
   let project: WithId<Project>;
@@ -203,16 +204,16 @@ describe('Booking', () => {
       expect((await get(patient, `/fhir/R4/Appointment/${booked.body.id}`)).body.status).toBe('booked');
 
       const cancel = `/booking/${booked.body.id}/cancel`;
-      expect((await post(otherPatient, cancel)).status).toBe(403);
-      expect((await post(doctor, cancel)).status).toBe(403);
-      const cancelled = await post(patient, cancel);
+      expect((await post(otherPatient, cancel, CANCEL_BODY)).status).toBe(403);
+      expect((await post(doctor, cancel, CANCEL_BODY)).status).toBe(403);
+      const cancelled = await post(patient, cancel, CANCEL_BODY);
       expect(cancelled.status).toBe(200);
       expect(cancelled.body.status).toBe('cancelled');
       expect(cancelled.body.cancelationReason.coding[0]).toMatchObject({
         system: BOOKING_SYSTEM,
         code: 'patient-cancelled',
       });
-      expect((await post(patient, cancel)).status).toBe(400);
+      expect((await post(patient, cancel, CANCEL_BODY)).status).toBe(400);
       expect(await findTimes(otherPatient)).toContain(time);
     });
 
@@ -234,11 +235,11 @@ describe('Booking', () => {
       });
       expect((await confirm(first.id)).status).toBe(200);
       expect((await getTask(first.id))?.status).toBe('completed');
-      expect((await post(patient, `/booking/${first.id}/cancel`)).status).toBe(200);
+      expect((await post(patient, `/booking/${first.id}/cancel`, CANCEL_BODY)).status).toBe(200);
       expect((await getTask(first.id))?.status).toBe('completed');
 
       const { body: second } = await book(patient, nextTime);
-      expect((await post(patient, `/booking/${second.id}/cancel`)).status).toBe(200);
+      expect((await post(patient, `/booking/${second.id}/cancel`, CANCEL_BODY)).status).toBe(200);
       expect((await getTask(second.id))?.status).toBe('cancelled');
     });
 
@@ -290,12 +291,14 @@ describe('Booking', () => {
       expect((await get(patient, '/booking/settings')).body).toStrictEqual({
         confirmTimeoutMinutes: 60,
         minLeadMinutes: 60,
+        changeMinHours: 24,
       });
 
       await setSettings({ bookingConfirmTimeoutMinutes: 30, bookingMinLeadMinutes: 3 * 1440 });
       expect((await get(patient, '/booking/settings')).body).toStrictEqual({
         confirmTimeoutMinutes: 30,
         minLeadMinutes: 3 * 1440,
+        changeMinHours: 24,
       });
       const tooClose = await book(patient, time);
       expect(tooClose.status).toBe(400);
@@ -312,12 +315,11 @@ describe('Booking', () => {
       const setting = [
         { name: 'bookingConfirmTimeoutMinutes', valueInteger: 0 },
         { name: 'bookingMinLeadMinutes', valueString: 'soon' },
+        { name: 'bookingChangeMinHours', valueInteger: -1 },
       ];
-      expect(getBookingSettings({ resourceType: 'Project', setting })).toStrictEqual({
-        confirmTimeoutMinutes: 60,
-        minLeadMinutes: 60,
-      });
-      expect(getBookingSettings(undefined)).toStrictEqual({ confirmTimeoutMinutes: 60, minLeadMinutes: 60 });
+      const defaults = { confirmTimeoutMinutes: 60, minLeadMinutes: 60, changeMinHours: 24 };
+      expect(getBookingSettings({ resourceType: 'Project', setting })).toStrictEqual(defaults);
+      expect(getBookingSettings(undefined)).toStrictEqual(defaults);
     });
   });
 
@@ -550,6 +552,166 @@ describe('Booking', () => {
     });
   });
 
+  describe('Cancel rules', () => {
+    test('The patient says why, and the reason is kept for statistics', async () => {
+      const [t0, t1] = await findTimes(patient);
+      const { body: first } = await book(patient, t0);
+      const cancel = `/booking/${first.id}/cancel`;
+      expect((await post(patient, cancel)).status).toBe(400);
+      expect((await post(patient, cancel, { reasonCode: 'bored' })).status).toBe(400);
+      expect((await post(patient, cancel, { reasonCode: 'other' })).status).toBe(400);
+      expect((await post(patient, cancel, { reasonCode: 'other', note: 'x'.repeat(1001) })).status).toBe(400);
+
+      const cancelled = await post(patient, cancel, { reasonCode: 'other', note: 'Con bị ốm' });
+      expect(cancelled.status).toBe(200);
+      expect(cancelled.body.cancelationReason).toStrictEqual({
+        coding: [
+          { system: BOOKING_SYSTEM, code: 'patient-cancelled' },
+          { system: `${BOOKING_SYSTEM}/cancel-reason`, code: 'other', display: 'Lý do khác' },
+        ],
+        text: 'Lý do khác: Con bị ốm',
+      });
+
+      const { body: second } = await book(patient, t1);
+      const { body: plain } = await post(patient, `/booking/${second.id}/cancel`, { reasonCode: 'feeling-better' });
+      expect(plain.cancelationReason.text).toBe('Đã đỡ, không cần khám');
+    });
+
+    test('A confirmed visit can only be cancelled early enough; a pending one at any time', async () => {
+      const [t0, t1] = await findTimes(patient);
+      const { body: confirmed } = await book(patient, t0);
+      expect((await confirm(confirmed.id)).status).toBe(200);
+      const { body: pending } = await book(patient, t1);
+
+      await setSettings({ bookingChangeMinHours: 72 });
+      const tooLate = await post(patient, `/booking/${confirmed.id}/cancel`, CANCEL_BODY);
+      expect(tooLate.status).toBe(400);
+      expect(tooLate.body.issue[0].details.text).toContain('ít nhất 72 giờ');
+      expect((await readAppointment(confirmed.id)).status).toBe('booked');
+      expect((await post(patient, `/booking/${pending.id}/cancel`, CANCEL_BODY)).status).toBe(200);
+
+      await setSettings({ bookingChangeMinHours: 1 });
+      expect((await post(patient, `/booking/${confirmed.id}/cancel`, CANCEL_BODY)).status).toBe(200);
+    });
+  });
+
+  describe('Reschedule', () => {
+    function reschedule(user: TestUser, appointmentId: string, start: string): Promise<Response> {
+      return post(user, `/booking/${appointmentId}/reschedule`, { start });
+    }
+
+    async function bookConfirmed(start: string): Promise<WithId<Appointment>> {
+      const { body } = await book(patient, start);
+      expect((await confirm(body.id)).status).toBe(200);
+      return readAppointment(body.id);
+    }
+
+    test('The patient asks for another time and the doctor approves', async () => {
+      const [t0, t1, t2] = await findTimes(patient);
+      const original = await bookConfirmed(t0);
+
+      const requested = await reschedule(patient, original.id, t1);
+      expect(requested.status).toBe(201);
+      expect(requested.body).toMatchObject({
+        status: 'pending',
+        start: t1,
+        reasonCode: [{ text: 'Headache' }],
+        extension: expect.arrayContaining([
+          { url: `${BOOKING_SYSTEM}/replaces`, valueReference: { reference: `Appointment/${original.id}` } },
+        ]),
+      });
+      // The new time is held, and the old visit stays until the doctor approves
+      expect(await findTimes(otherPatient)).not.toContain(t1);
+      expect((await readAppointment(original.id)).status).toBe('booked');
+      expect((await reschedule(patient, original.id, t2)).status).toBe(400);
+      const task = await getConfirmTask(requested.body.id);
+      expect(task.code?.text).toBe('Duyệt yêu cầu đổi lịch');
+      const propose = await post(doctor, `/booking/${requested.body.id}/propose`, { starts: [t2], reason: 'Bận' });
+      expect(propose.status).toBe(400);
+
+      expect((await confirm(requested.body.id)).status).toBe(200);
+      expect((await readAppointment(requested.body.id)).status).toBe('booked');
+      const old = await readAppointment(original.id);
+      expect(old.status).toBe('cancelled');
+      expect(old.cancelationReason?.coding?.[0]?.code).toBe('patient-rescheduled');
+      expect(await findTimes(otherPatient)).toContain(t0);
+      expect((await getConfirmTask(requested.body.id)).status).toBe('completed');
+      expect(await notices(patient, 'rescheduled', requested.body.id)).toHaveLength(1);
+    });
+
+    test('The doctor declines, and the old visit stays', async () => {
+      const [t0, t1] = await findTimes(patient);
+      const original = await bookConfirmed(t0);
+      const { body: request } = await reschedule(patient, original.id, t1);
+      const decline = `/booking/${request.id}/decline-reschedule`;
+
+      expect((await post(otherDoctor, decline)).status).toBe(403);
+      expect((await post(patient, decline)).status).toBe(403);
+      expect((await post(doctor, `/booking/${original.id}/decline-reschedule`)).status).toBe(400);
+      const declined = await post(doctor, decline, { reason: 'Kín lịch' });
+      expect(declined.status).toBe(200);
+      expect(declined.body.cancelationReason.coding[0].code).toBe('reschedule-declined');
+      expect((await readAppointment(original.id)).status).toBe('booked');
+      expect(await findTimes(otherPatient)).toContain(t1);
+      const [notice] = await notices(patient, 'reschedule-declined', request.id);
+      expect(notice.payload?.[0]?.contentString).toContain('Kín lịch');
+      expect((await post(doctor, decline)).status).toBe(400);
+    });
+
+    test('The patient takes the request back, or cancels the visit with it', async () => {
+      const [t0, t1, t2] = await findTimes(patient);
+      const original = await bookConfirmed(t0);
+      const { body: first } = await reschedule(patient, original.id, t1);
+      // Taking a request back needs no reason, and is not counted as a cancelled visit
+      const withdrawn = await post(patient, `/booking/${first.id}/cancel`);
+      expect(withdrawn.status).toBe(200);
+      expect(withdrawn.body.cancelationReason.coding[0].code).toBe('reschedule-withdrawn');
+      expect((await readAppointment(original.id)).status).toBe('booked');
+
+      const { body: second } = await reschedule(patient, original.id, t2);
+      expect((await post(patient, `/booking/${original.id}/cancel`, CANCEL_BODY)).status).toBe(200);
+      expect((await readAppointment(second.id)).status).toBe('cancelled');
+      expect(await findTimes(otherPatient)).toEqual(expect.arrayContaining([t0, t1, t2]));
+    });
+
+    test('Cannot approve when the old visit was cancelled meanwhile', async () => {
+      const [t0, t1] = await findTimes(patient);
+      const original = await bookConfirmed(t0);
+      const { body: request } = await reschedule(patient, original.id, t1);
+      expect((await post(doctor, `/fhir/R4/Appointment/${original.id}/$cancel`)).status).toBe(200);
+      const approve = await confirm(request.id);
+      expect(approve.status).toBe(400);
+      expect(approve.body.issue[0].details.text).toContain('Lịch hẹn cũ không còn hiệu lực');
+      expect((await readAppointment(request.id)).status).toBe('pending');
+    });
+
+    test('An unanswered request expires and the old visit stays', async () => {
+      const [t0, t1] = await findTimes(patient);
+      const original = await bookConfirmed(t0);
+      const { body: request } = await reschedule(patient, original.id, t1);
+      await maintain(later(61 * MINUTE));
+      expect((await readAppointment(request.id)).status).toBe('cancelled');
+      expect((await readAppointment(original.id)).status).toBe('booked');
+      const [notice] = await notices(patient, 'expired', request.id);
+      expect(notice.payload?.[0]?.contentString).toContain('vẫn giữ nguyên');
+    });
+
+    test('Rules for asking', async () => {
+      const [t0, t1, t2] = await findTimes(patient);
+      const { body: pending } = await book(patient, t0);
+      expect((await reschedule(patient, pending.id, t1)).status).toBe(400);
+      expect((await confirm(pending.id)).status).toBe(200);
+      expect((await reschedule(otherPatient, pending.id, t1)).status).toBe(403);
+      expect((await reschedule(doctor, pending.id, t1)).status).toBe(403);
+      expect((await reschedule(patient, pending.id, t0)).status).toBe(400);
+      expect((await reschedule(patient, pending.id, '2020-01-01T03:00:00Z')).status).toBe(400);
+      await setSettings({ bookingChangeMinHours: 72 });
+      const tooLate = await reschedule(patient, pending.id, t2);
+      expect(tooLate.status).toBe(400);
+      expect(tooLate.body.issue[0].details.text).toContain('ít nhất 72 giờ');
+    });
+  });
+
   describe('Reminders', () => {
     // Far enough ahead that the worker, which runs on the real clock, sends nothing during the test
     async function findLaterTime(): Promise<string> {
@@ -636,7 +798,76 @@ describe('Booking', () => {
         expired: expect.any(Number),
         proposalsExpired: expect.any(Number),
         reminders: expect.any(Number),
+        waitlistBooked: expect.any(Number),
       });
+    });
+  });
+
+  describe('Waiting list', () => {
+    function join(user: TestUser, start: string): Promise<Response> {
+      return post(user, '/booking/waitlist', {
+        scheduleId: schedule.id,
+        serviceId: service.id,
+        start,
+        reason: 'Đau đầu',
+      });
+    }
+
+    test('books a freed time for the first patient waiting', async () => {
+      const [start] = await findTimes(patient);
+      const taken = await book(patient, start);
+      expect(taken.status).toBe(201);
+
+      // A free time cannot be waited for
+      const [free] = (await findTimes(otherPatient)).filter((t) => t !== start);
+      expect((await join(otherPatient, free)).status).toBe(400);
+
+      const takenTimes = await get(otherPatient, `/booking/taken?scheduleId=${schedule.id}`);
+      expect(takenTimes.body).toContain(start);
+      // Patients do not see their own visits as taken
+      expect((await get(patient, `/booking/taken?scheduleId=${schedule.id}`)).body).not.toContain(start);
+
+      const joined = await join(otherPatient, start);
+      expect(joined.status).toBe(201);
+      expect((await join(otherPatient, start)).status).toBe(400);
+      expect((await get(otherPatient, '/booking/waitlist')).body).toHaveLength(1);
+
+      // Still taken: nothing happens
+      expect((await maintain(new Date())).waitlistBooked).toBe(0);
+
+      expect((await post(patient, `/booking/${taken.body.id}/cancel`, CANCEL_BODY)).status).toBe(200);
+      expect((await maintain(new Date())).waitlistBooked).toBe(1);
+
+      const entry = await systemRepo.readResource<Task>('Task', joined.body.id);
+      expect(entry.status).toBe('completed');
+      const appointment = await systemRepo.readReference<Appointment>(
+        entry.output?.[0]?.valueReference as { reference: string }
+      );
+      expect(appointment).toMatchObject({ status: 'pending', start });
+      expect(appointment.participant.some((p) => p.actor?.reference === `Patient/${otherPatient.profile.id}`)).toBe(
+        true
+      );
+      expect(await notices(otherPatient, 'waitlist', appointment.id)).toHaveLength(1);
+      expect((await get(otherPatient, '/booking/waitlist')).body).toHaveLength(0);
+      // The doctor confirms it like any other booking
+      await getConfirmTask(appointment.id);
+    });
+
+    test('lets the patient leave, and closes entries whose time has come', async () => {
+      const [first, second] = await findTimes(patient);
+      expect((await book(patient, first)).status).toBe(201);
+      expect((await book(patient, second)).status).toBe(201);
+      const a = await join(otherPatient, first);
+      const b = await join(otherPatient, second);
+
+      expect((await post(otherPatient, `/booking/waitlist/${a.body.id}/cancel`)).status).toBe(200);
+      expect((await systemRepo.readResource<Task>('Task', a.body.id)).status).toBe('cancelled');
+      // Another patient cannot take someone else off the list
+      expect((await post(patient, `/booking/waitlist/${b.body.id}/cancel`)).status).toBe(400);
+
+      await maintain(later(3 * DAY));
+      expect((await systemRepo.readResource<Task>('Task', b.body.id)).status).toBe('failed');
+      expect(await notices(otherPatient, 'waitlist')).toHaveLength(1);
     });
   });
 });

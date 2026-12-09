@@ -21,7 +21,7 @@ interface Setup {
 
 async function setup(
   appointments: (patient: WithId<Patient>) => Appointment[],
-  extras: { proposals?: Task[]; notices?: Communication[] } = {}
+  extras: { proposals?: Task[]; notices?: Communication[]; waitlist?: Task[] } = {}
 ): Promise<Setup> {
   const medplum = new MockClient();
   const patient = await medplum.createResource<Patient>({ resourceType: 'Patient' });
@@ -37,6 +37,9 @@ async function setup(
     }
     if (url.toString().includes('booking/notifications')) {
       return extras.notices ?? [];
+    }
+    if (url.toString().includes('booking/waitlist')) {
+      return extras.waitlist ?? [];
     }
     return get(url, options);
   }) as never);
@@ -84,10 +87,86 @@ test('Shows and cancels an upcoming appointment', async () => {
 
   expect(await screen.findByText('Chờ xác nhận')).toBeInTheDocument();
   expect(screen.getByText('Lý do: Đau đầu')).toBeInTheDocument();
+  // A pending booking has no doctor's time to move yet: it can only be cancelled
+  expect(screen.queryByRole('button', { name: 'Đổi lịch' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Hủy lịch' }));
-  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Hủy lịch' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  const confirm = dialog.getByRole('button', { name: 'Hủy lịch' });
+  expect(confirm).toBeDisabled();
+  fireEvent.click(dialog.getByLabelText('Lý do khác'));
+  expect(confirm).toBeDisabled();
+  fireEvent.change(dialog.getByLabelText(/Lý do của bạn/), { target: { value: 'Con bị ốm' } });
+  fireEvent.click(confirm);
   expect(await screen.findByText('Đã hủy')).toBeInTheDocument();
-  expect(post).toHaveBeenCalledWith(expect.stringMatching(/^booking\/.+\/cancel$/), {});
+  expect(post).toHaveBeenCalledWith(expect.stringMatching(/^booking\/.+\/cancel$/), {
+    reasonCode: 'other',
+    note: 'Con bị ốm',
+  });
+});
+
+test('A confirmed visit close to its time can no longer be changed here', async () => {
+  await setup((patient) => [
+    appointment(patient, { status: 'booked', start: new Date(Date.now() + 10 * HOUR).toISOString() }),
+  ]);
+  expect(await screen.findByText(/Đã quá hạn đổi hoặc hủy \(trước giờ khám 24 giờ\)/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Hủy lịch' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Đổi lịch' })).not.toBeInTheDocument();
+});
+
+test('Asks the doctor to move a confirmed visit', async () => {
+  const start = new Date(Date.now() + 48 * HOUR);
+  start.setUTCMinutes(0, 0, 0);
+  const newTime = new Date(start.getTime() + HOUR).toISOString();
+  const { medplum } = await setup((patient) => [
+    appointment(patient, { status: 'booked', start: start.toISOString(), slot: [{ reference: 'Slot/slot-1' }] }),
+  ]);
+  vi.spyOn(medplum, 'readReference').mockResolvedValue({
+    resourceType: 'Slot',
+    schedule: { reference: 'Schedule/sch-1' },
+  } as never);
+  const get = medplum.get;
+  vi.mocked(get).mockImplementation((async (url: string | URL) => {
+    const text = url.toString();
+    if (text.includes('$find')) {
+      const found = [start.toISOString(), newTime].map((s) => ({
+        resource: { resourceType: 'Appointment', status: 'proposed', participant: [], start: s },
+      }));
+      return { resourceType: 'Bundle', type: 'searchset', entry: found };
+    }
+    return text.includes('booking/') ? [] : Promise.reject(new Error(text));
+  }) as never);
+  const post = vi.spyOn(medplum, 'post').mockResolvedValue({});
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Đổi lịch' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  // The current time is not offered again
+  const times = await dialog.findAllByRole('button', { name: /^\d{2}:\d{2}$/ });
+  expect(times).toHaveLength(1);
+  fireEvent.click(times[0]);
+  fireEvent.click(dialog.getByRole('button', { name: 'Gửi yêu cầu đổi lịch' }));
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith(expect.stringMatching(/\/reschedule$/), { start: newTime }));
+  const url = new URL(vi.mocked(get).mock.calls.find((c) => c[0].toString().includes('$find'))?.[0] as URL);
+  expect(url.searchParams.get('schedule')).toBe('Schedule/sch-1');
+});
+
+test('Shows an open reschedule request on the visit, and takes it back', async () => {
+  const { medplum } = await setup((patient) => [
+    appointment(patient, { id: 'visit-1', status: 'booked', start: new Date(Date.now() + 48 * HOUR).toISOString() }),
+    appointment(patient, {
+      id: 'request-1',
+      start: new Date(Date.now() + 72 * HOUR).toISOString(),
+      extension: [{ url: `${BOOKING_SYSTEM}/replaces`, valueReference: { reference: 'Appointment/visit-1' } }],
+    }),
+  ]);
+  const post = vi.spyOn(medplum, 'post').mockResolvedValue({});
+
+  expect(await screen.findByText(/Đang chờ bác sĩ duyệt đổi sang/)).toBeInTheDocument();
+  // The request is shown on the visit, not as a visit of its own
+  expect(screen.queryByText('Chờ xác nhận')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Đổi lịch' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Hủy lịch' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Rút yêu cầu đổi lịch' }));
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith('booking/request-1/cancel', {}));
 });
 
 test('Shows how long the doctor has to confirm', async () => {
@@ -161,4 +240,21 @@ test('Hides an expired proposal', async () => {
   await setup(() => [], { proposals: [proposal] });
   expect(await screen.findByText('Bạn chưa có lịch hẹn nào sắp tới.')).toBeInTheDocument();
   expect(screen.queryByText('Chọn một giờ khám mới')).not.toBeInTheDocument();
+});
+
+test('Shows times the patient waits for, and leaves the waiting list', async () => {
+  const entry: Task = {
+    resourceType: 'Task',
+    id: 'wait-1',
+    status: 'requested',
+    intent: 'order',
+    description: 'Chờ giờ 10:00, Thứ Sáu, 11/12/2026 với bác sĩ Phạm Thị Bích Ngọc',
+  };
+  const { medplum } = await setup(() => [], { waitlist: [entry] });
+  const post = vi.spyOn(medplum, 'post').mockResolvedValue({});
+
+  expect(await screen.findByText('Đang chờ chỗ trống')).toBeInTheDocument();
+  expect(screen.getByText(entry.description as string)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Rút đăng ký' }));
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith('booking/waitlist/wait-1/cancel', {}));
 });

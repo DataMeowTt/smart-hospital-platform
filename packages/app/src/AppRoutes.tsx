@@ -3,10 +3,15 @@
 import type { JSX } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { BotsPage } from './admin/BotsPage';
+import { ACTIVITY_LOG_PATH, ActivityLogPage } from './admin/ActivityLogPage';
+import { REFERRAL_REPORT_PATH, ReferralReportPage } from './admin/ReferralReportPage';
+import { CANCEL_REASONS_PATH, CancelReasonsPage } from './admin/CancelReasonsPage';
+import { VISIT_REPORT_PATH, VisitReportPage } from './admin/VisitReportPage';
 import { ClientsPage } from './admin/ClientsPage';
 import { CreateBotPage } from './admin/CreateBotPage';
 import { CreateClientPage } from './admin/CreateClientPage';
 import { DatabaseToolsPage } from './admin/DatabaseToolsPage';
+import { DoctorSchedulePage } from './admin/DoctorSchedulePage';
 import { InvitePage } from './admin/InvitePage';
 import { MemberDetailsPage } from './admin/MemberDetailsPage';
 import { PRIMARY_DOCTOR_REQUESTS_PATH } from './admin/primaryDoctorRequests';
@@ -27,6 +32,7 @@ import { ChangePasswordPage } from './ChangePasswordPage';
 import { CreateResourcePage } from './CreateResourcePage';
 import { ErrorPage } from './ErrorPage';
 import { FormPage } from './FormPage';
+import { AdminHomePage } from './home/AdminHomePage';
 import { HomePage } from './HomePage';
 import { AssaysPage } from './lab/AssaysPage';
 import { PanelsPage } from './lab/PanelsPage';
@@ -92,6 +98,11 @@ export function AppRoutes(): JSX.Element {
         <Route path="/admin/super/db/:tab" element={<DatabaseToolsPage />} />
         <Route path="/admin/super/db" element={<DatabaseToolsPage />} />
         <Route path={PRIMARY_DOCTOR_REQUESTS_PATH} element={<PrimaryDoctorRequestsPage />} />
+        <Route path={CANCEL_REASONS_PATH} element={<CancelReasonsPage />} />
+        <Route path={VISIT_REPORT_PATH} element={<VisitReportPage />} />
+        <Route path={ACTIVITY_LOG_PATH} element={<ActivityLogPage />} />
+        <Route path={REFERRAL_REPORT_PATH} element={<ReferralReportPage />} />
+        <Route path="/Schedule" element={<DoctorSchedulePage />} />
         <Route path="/admin/config" element={<ProjectAdminConfigPage />} />
         <Route path="/admin" element={<ProjectPage />}>
           <Route path="bots/:membershipId" element={<MemberDetailsPage />} />
@@ -157,7 +168,7 @@ export function AppRoutes(): JSX.Element {
           <Route path="export" element={<ExportPage />} />
         </Route>
         <Route path="/:resourceType" element={<HomePage />} />
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<AdminHomePage />} />
       </Route>
     </Routes>
   );

@@ -32,6 +32,7 @@ import {
   BOOKING_SYSTEM,
   CHOOSE_TIME_CODE,
   formatClinicTime,
+  getReplacedReference,
   hasBookingTag,
   PATIENT_BOOKING_TAG,
   PROPOSED_TIME_CODE,
@@ -102,6 +103,9 @@ export async function proposeTimes(
   }
   if (appointment.status !== 'pending' || !hasBookingTag(appointment, PATIENT_BOOKING_TAG)) {
     throw ruleError('Chỉ đề xuất giờ khác được cho lịch hẹn đang chờ xác nhận');
+  }
+  if (getReplacedReference(appointment)) {
+    throw ruleError('Đây là yêu cầu đổi lịch: hãy duyệt hoặc từ chối yêu cầu');
   }
   const patient = appointment.participant.find((p) => p.actor?.reference?.startsWith('Patient/'))
     ?.actor as Reference<Patient>;
@@ -300,7 +304,7 @@ async function readOpenProposal(
   return task;
 }
 
-async function readScheduleAndService(
+export async function readScheduleAndService(
   systemRepo: SystemRepository,
   appointment: Appointment
 ): Promise<{ schedule: WithId<Schedule>; service: WithId<HealthcareService> }> {

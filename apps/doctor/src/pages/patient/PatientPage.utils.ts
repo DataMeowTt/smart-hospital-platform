@@ -64,6 +64,7 @@ export function getPatientPageTabs(
 
 export const PatientPageTabs: PatientPageTabInfo[] = [
   { id: 'timeline', url: '', label: 'Timeline' },
+  { id: 'questionnaires', url: 'questionnaires', label: 'Phiếu hỏi' },
   {
     id: 'encounter',
     url: 'Encounter',
@@ -102,5 +103,5 @@ export const PatientPageTabs: PatientPageTabInfo[] = [
     label: 'Care Plans',
   },
   { id: 'message', url: 'Communication', label: 'Messages' },
-  { id: 'export', url: 'export', label: 'Export' },
+  { id: 'export', url: 'export', label: 'Phiếu tóm tắt' },
 ];

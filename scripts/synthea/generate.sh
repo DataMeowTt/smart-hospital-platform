@@ -28,7 +28,9 @@ if [[ ! -f "${JAR}" ]]; then
     "https://github.com/synthetichealth/synthea/releases/download/${SYNTHEA_VERSION}/synthea-with-dependencies.jar"
   mv "${JAR}.part" "${JAR}"
 fi
-echo "${SYNTHEA_SHA256}  ${JAR}" | sha256sum --check --quiet
+# macOS's sha256sum has no --quiet: fall back to shasum, which fails too if the file is wrong
+echo "${SYNTHEA_SHA256}  ${JAR}" | sha256sum --check --quiet 2>/dev/null ||
+  echo "${SYNTHEA_SHA256}  ${JAR}" | shasum -a 256 --check --quiet
 
 # Start from an empty output folder so an import never mixes two runs
 rm -rf "${OUTPUT}"

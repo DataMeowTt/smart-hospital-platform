@@ -4,28 +4,33 @@ import { Alert, Box, Button, Loader, Select, Text, Textarea, Title, UnstyledButt
 import { showNotification } from '@mantine/notifications';
 import type { WithId } from '@medplum/core';
 import { getReferenceString, normalizeErrorString, serviceTypeIncludesService } from '@medplum/core';
-import type { Appointment, Bundle, HealthcareService, Schedule } from '@medplum/fhirtypes';
+import type { HealthcareService, Schedule } from '@medplum/fhirtypes';
 import { useMedplum } from '@medplum/react';
 import { IconCalendarPlus, IconCircleCheck } from '@tabler/icons-react';
 import cx from 'clsx';
 import type { JSX } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { PageBanner } from '../../components/PageBanner';
 import type { BookingSettings } from '../../utils/booking';
-import { getBookingSettings } from '../../utils/booking';
+import { DAYS_AHEAD, findFreeTimes, getBookingSettings, getTakenTimes, joinWaitlist } from '../../utils/booking';
+import { useEarliestBookable } from '../../utils/useEarliestBookable';
 import { formatClinicDay, formatClinicTime } from '../../utils/clinicTime';
 import { showErrorNotification } from '../../utils/notifications';
 import { getPrimaryDoctorStatus } from '../../utils/primaryDoctor';
+import { AvailabilityByDay } from './AvailabilityByDay';
 import classes from './BookAppointment.module.css';
-
-const DAYS_AHEAD = 14;
 
 interface Options {
   readonly services: WithId<HealthcareService>[];
   readonly schedules: WithId<Schedule>[];
   readonly primaryDoctor?: string;
   readonly settings: BookingSettings;
+  /**
+   * Patients without a primary doctor pick a day and time first, then one of the doctors free then.
+   * Others, and "Đặt lại" links, pick the doctor first.
+   */
+  readonly byDay: boolean;
 }
 
 export function BookAppointment(): JSX.Element {
@@ -37,6 +42,10 @@ export function BookAppointment(): JSX.Element {
   const [service, setService] = useState<WithId<HealthcareService>>();
   const [scheduleId, setScheduleId] = useState<string | null>(null);
   const [times, setTimes] = useState<string[]>();
+  // Times other patients have taken, which the patient can wait for
+  const [taken, setTaken] = useState<string[]>([]);
+  // Whether the chosen time is a taken one, to wait for
+  const [waiting, setWaiting] = useState(false);
   const [timesKey, setTimesKey] = useState(0);
   const [day, setDay] = useState<string>();
   const [time, setTime] = useState<string>();
@@ -54,7 +63,7 @@ export function BookAppointment(): JSX.Element {
         const primaryDoctor = status.doctor?.reference;
         // "Đặt lại" links name the doctor and service of a cancelled booking
         const doctor = searchParams.get('doctor') ?? primaryDoctor;
-        setOptions({ services, schedules, primaryDoctor, settings });
+        setOptions({ services, schedules, primaryDoctor, settings, byDay: !doctor });
         setService(services.find((s) => s.id === searchParams.get('service')));
         setScheduleId(schedules.find((s) => s.actor[0].reference === doctor)?.id ?? null);
       })
@@ -62,28 +71,30 @@ export function BookAppointment(): JSX.Element {
   }, [medplum, searchParams]);
 
   useEffect(() => {
+    // By day, AvailabilityByDay finds the times and sets the doctor and time together
+    if (options?.byDay) {
+      return undefined;
+    }
     setTimes(undefined);
+    setTaken([]);
     setDay(undefined);
     setTime(undefined);
+    setWaiting(false);
     if (!service || !scheduleId || !options) {
       return undefined;
     }
     let active = true;
-    // Times closer than the minimum lead time cannot be booked
-    const now = Date.now() + options.settings.minLeadMinutes * 60 * 1000;
-    const url = medplum.fhirUrl('Appointment', '$find');
-    url.searchParams.set('start', new Date(now).toISOString());
-    url.searchParams.set('end', new Date(now + DAYS_AHEAD * 24 * 3600 * 1000).toISOString());
-    url.searchParams.set('service-type-reference', getReferenceString(service));
-    url.searchParams.set('schedule', `Schedule/${scheduleId}`);
-    url.searchParams.set('_count', '1000');
-    medplum
-      .get<Bundle<Appointment>>(url, { cache: 'reload' })
-      .then((bundle) => {
+    Promise.all([
+      findFreeTimes(medplum, `Schedule/${scheduleId}`, getReferenceString(service), options.settings),
+      // The waiting list is an extra: booking still works without it
+      getTakenTimes(medplum, scheduleId).catch(() => []),
+    ])
+      .then(([found, full]) => {
         if (active) {
-          const found = bundle.entry?.map((e) => e.resource?.start as string) ?? [];
           setTimes(found);
-          setDay(found.length > 0 ? formatClinicDay(found[0]) : undefined);
+          setTaken(full.filter((t) => !found.includes(t)));
+          const first = [...found, ...full].sort()[0];
+          setDay(first ? formatClinicDay(first) : undefined);
         }
       })
       .catch((err) => {
@@ -100,6 +111,22 @@ export function BookAppointment(): JSX.Element {
   async function book(): Promise<void> {
     setSaving(true);
     try {
+      if (waiting) {
+        await joinWaitlist(medplum, {
+          scheduleId: scheduleId as string,
+          serviceId: service?.id as string,
+          start: time as string,
+          reason,
+        });
+        showNotification({
+          icon: <IconCircleCheck />,
+          title: 'Đã đăng ký chờ',
+          message: 'Nếu có người hủy giờ này, chúng tôi sẽ tự đặt cho bạn và gửi thông báo.',
+        });
+        navigate('/get-care/appointments')?.catch(console.error);
+        window.scrollTo(0, 0);
+        return;
+      }
       await medplum.post('booking', { scheduleId, serviceId: service?.id, start: time, reason });
       medplum.invalidateSearches('Appointment');
       showNotification({
@@ -118,6 +145,13 @@ export function BookAppointment(): JSX.Element {
     }
   }
 
+  const offering = useMemo(
+    () => options?.schedules.filter((s) => !service || serviceTypeIncludesService(s.serviceType, service)) ?? [],
+    [options, service]
+  );
+
+  const earliest = useEarliestBookable(options?.settings.minLeadMinutes);
+
   if (!options) {
     return (
       <Box p="xl">
@@ -132,24 +166,30 @@ export function BookAppointment(): JSX.Element {
     );
   }
 
-  const doctors = options.schedules
-    .filter((s) => !service || serviceTypeIncludesService(s.serviceType, service))
-    .map((s) => ({
-      value: s.id,
-      label:
-        s.actor[0].reference === options.primaryDoctor
-          ? `${s.actor[0].display} (bác sĩ chính)`
-          : (s.actor[0].display ?? ''),
-    }));
+  // Times drop out once they are too close to book, if the page stays open
+  const shownTimes = times?.filter((t) => new Date(t).getTime() >= earliest);
+  const shownTaken = taken.filter((t) => new Date(t).getTime() >= earliest);
+  const chosen = time && new Date(time).getTime() >= earliest ? time : undefined;
+  const doctors = offering.map((s) => ({
+    value: s.id,
+    label:
+      s.actor[0].reference === options.primaryDoctor
+        ? `${s.actor[0].display} (bác sĩ chính)`
+        : (s.actor[0].display ?? ''),
+  }));
   const doctor = options.schedules.find((s) => s.id === scheduleId)?.actor[0].display;
-  const days = Array.from(new Set(times?.map(formatClinicDay)));
+  const days = Array.from(new Set([...(shownTimes ?? []), ...(times ? shownTaken : [])].sort().map(formatClinicDay)));
 
   return (
     <Box p="xl">
       <PageBanner
         icon={IconCalendarPlus}
         title="Đặt lịch khám"
-        description={`Chọn giờ trống trong ${DAYS_AHEAD} ngày tới, trước giờ khám ít nhất ${options.settings.minLeadMinutes} phút. Bác sĩ sẽ xác nhận lịch của bạn.`}
+        description={
+          options.byDay
+            ? `Chọn ngày và giờ trống trong ${DAYS_AHEAD} ngày tới, rồi chọn một bác sĩ còn trống giờ đó. Bác sĩ sẽ xác nhận lịch của bạn.`
+            : `Chọn giờ trống trong ${DAYS_AHEAD} ngày tới, trước giờ khám ít nhất ${options.settings.minLeadMinutes} phút. Bác sĩ sẽ xác nhận lịch của bạn.`
+        }
       />
       {options.services.length === 0 ? (
         <Text>Phòng khám chưa mở lịch. Vui lòng quay lại sau.</Text>
@@ -179,31 +219,54 @@ export function BookAppointment(): JSX.Element {
               ))}
             </div>
           </section>
-          <section>
-            <Title order={2} className={classes.heading}>
-              Bác sĩ
-            </Title>
-            <Select
-              aria-label="Bác sĩ"
-              placeholder="Chọn bác sĩ"
-              size="lg"
-              radius="xl"
-              maw={480}
-              searchable
-              allowDeselect={false}
-              nothingFoundMessage="Không tìm thấy bác sĩ phù hợp"
-              data={doctors}
-              value={scheduleId}
-              onChange={setScheduleId}
+          {options.byDay && service && (
+            <AvailabilityByDay
+              service={service}
+              schedules={offering}
+              settings={options.settings}
+              reloadKey={timesKey}
+              scheduleId={scheduleId}
+              time={chosen}
+              onSelect={(id, t) => {
+                setScheduleId(id);
+                setTime(t);
+              }}
             />
-          </section>
-          {service && scheduleId && (
+          )}
+          {!options.byDay && (
+            <section>
+              <Title order={2} className={classes.heading}>
+                Bác sĩ
+              </Title>
+              <Select
+                aria-label="Bác sĩ"
+                placeholder="Chọn bác sĩ"
+                size="lg"
+                radius="xl"
+                maw={480}
+                searchable
+                allowDeselect={false}
+                nothingFoundMessage="Không tìm thấy bác sĩ phù hợp"
+                data={doctors}
+                value={scheduleId}
+                onChange={setScheduleId}
+              />
+            </section>
+          )}
+          {!options.byDay && service && scheduleId && (
             <section>
               <Title order={2} className={classes.heading}>
                 Ngày và giờ
               </Title>
               {!times && <Loader />}
-              {times?.length === 0 && <Text>Bác sĩ này không còn giờ trống. Vui lòng chọn bác sĩ khác.</Text>}
+              {times?.length === 0 && (
+                <Text>
+                  Bác sĩ này không còn giờ trống.{' '}
+                  {shownTaken.length > 0
+                    ? 'Bạn có thể đăng ký chờ một giờ đã kín bên dưới, hoặc chọn bác sĩ khác.'
+                    : 'Vui lòng chọn bác sĩ khác.'}
+                </Text>
+              )}
               <div className={classes.chips}>
                 {days.map((d) => (
                   <UnstyledButton
@@ -213,6 +276,7 @@ export function BookAppointment(): JSX.Element {
                     onClick={() => {
                       setDay(d);
                       setTime(undefined);
+                      setWaiting(false);
                     }}
                   >
                     {d.replace(/\/\d{4}$/, '')}
@@ -220,22 +284,49 @@ export function BookAppointment(): JSX.Element {
                 ))}
               </div>
               <div className={classes.times}>
-                {times
+                {shownTimes
                   ?.filter((t) => formatClinicDay(t) === day)
                   .map((t) => (
                     <UnstyledButton
                       key={t}
-                      className={cx(classes.chip, t === time && classes.selected)}
-                      aria-pressed={t === time}
-                      onClick={() => setTime(t)}
+                      className={cx(classes.chip, t === chosen && !waiting && classes.selected)}
+                      aria-pressed={t === chosen && !waiting}
+                      onClick={() => {
+                        setTime(t);
+                        setWaiting(false);
+                      }}
                     >
                       {formatClinicTime(t)}
                     </UnstyledButton>
                   ))}
               </div>
+              {shownTaken.some((t) => formatClinicDay(t) === day) && (
+                <>
+                  <Text mt="lg" c="dimmed">
+                    Giờ đã kín: đăng ký chờ, nếu có người hủy hệ thống sẽ tự đặt cho bạn.
+                  </Text>
+                  <div className={classes.times}>
+                    {shownTaken
+                      .filter((t) => formatClinicDay(t) === day)
+                      .map((t) => (
+                        <UnstyledButton
+                          key={t}
+                          className={cx(classes.chip, classes.full, t === chosen && waiting && classes.selected)}
+                          aria-pressed={t === chosen && waiting}
+                          onClick={() => {
+                            setTime(t);
+                            setWaiting(true);
+                          }}
+                        >
+                          {formatClinicTime(t)} · Đã kín
+                        </UnstyledButton>
+                      ))}
+                  </div>
+                </>
+              )}
             </section>
           )}
-          {time && (
+          {chosen && (
             <section>
               <Title order={2} className={classes.heading}>
                 Lý do khám
@@ -256,15 +347,16 @@ export function BookAppointment(): JSX.Element {
                 <span>
                   <b>{service?.name}</b> với bác sĩ <b>{doctor}</b>
                   <br />
-                  {formatClinicTime(time)}, {day}
+                  {formatClinicTime(chosen)}, {formatClinicDay(chosen)}
                   <br />
                   <Text component="span" size="sm" c="dimmed">
-                    Nếu bác sĩ chưa xác nhận trong {options.settings.confirmTimeoutMinutes} phút, lịch sẽ tự hủy để
-                    nhường giờ cho người khác.
+                    {waiting
+                      ? 'Giờ này đã kín. Nếu có người hủy, hệ thống sẽ tự đặt cho bạn và gửi thông báo; bác sĩ vẫn cần xác nhận.'
+                      : `Nếu bác sĩ chưa xác nhận trong ${options.settings.confirmTimeoutMinutes} phút, lịch sẽ tự hủy để nhường giờ cho người khác.`}
                   </Text>
                 </span>
                 <Button type="submit" size="lg" color="yellow.4" c="#0b3b36" loading={saving} disabled={!reason.trim()}>
-                  Gửi yêu cầu
+                  {waiting ? 'Đăng ký chờ' : 'Gửi yêu cầu'}
                 </Button>
               </div>
             </section>

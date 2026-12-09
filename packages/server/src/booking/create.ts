@@ -3,18 +3,19 @@
 import type { WithId } from '@medplum/core';
 import {
   createReference,
+  getReferenceString,
   normalizeOperationOutcome,
   serviceTypeIncludesService,
   toServiceTypeCodeableConcepts,
 } from '@medplum/core';
-import type { Appointment, CodeableConcept, HealthcareService, Patient, Schedule } from '@medplum/fhirtypes';
+import type { Appointment, CodeableConcept, Extension, HealthcareService, Patient, Schedule } from '@medplum/fhirtypes';
 import { buildAppointmentSlots, createProposedAppointment } from '../fhir/operations/utils/scheduling';
 import { getScheduleSchedulingParameters } from '../fhir/operations/utils/scheduling-parameters';
 import type { SystemRepository } from '../fhir/repo';
 import { ruleError } from '../primarydoctor/rules';
 import { addMinutes } from '../util/date';
 import { withPath } from '../util/withpath';
-import { BOOKING_SYSTEM, EXPIRES_AT_URL, PATIENT_BOOKING_TAG } from './constants';
+import { BOOKING_SYSTEM, EXPIRES_AT_URL, PATIENT_BOOKING_TAG, REPLACES_URL } from './constants';
 import { createBookingTasks } from './tasks';
 
 export const SLOT_TAKEN_MESSAGE = 'Giờ này không còn trống. Vui lòng chọn giờ khác.';
@@ -33,6 +34,8 @@ export interface PatientAppointmentInput {
   readonly status: 'pending' | 'booked';
   /** When a pending appointment expires. */
   readonly expiresAt?: Date;
+  /** For a reschedule request: the booked appointment it replaces once a doctor confirms it. */
+  readonly replaces?: WithId<Appointment>;
 }
 
 /**
@@ -78,6 +81,13 @@ export async function createPatientAppointment(
   const parameters = getScheduleSchedulingParameters(withPath(schedule, 'Schedule'), withPath(service, 'Service'));
   const interval = { start, end: addMinutes(start, parameters.get('duration')) };
   const pending = status === 'pending';
+  const extension: Extension[] = [];
+  if (pending && input.expiresAt) {
+    extension.push({ url: EXPIRES_AT_URL, valueDateTime: input.expiresAt.toISOString() });
+  }
+  if (input.replaces) {
+    extension.push({ url: REPLACES_URL, valueReference: { reference: getReferenceString(input.replaces) } });
+  }
   const proposed: Appointment = {
     resourceType: 'Appointment',
     meta: { project: projectId, tag: [{ system: BOOKING_SYSTEM, code: PATIENT_BOOKING_TAG }] },
@@ -93,8 +103,7 @@ export async function createPatientAppointment(
       ),
       { actor: createReference(patient), status: 'accepted' },
     ],
-    extension:
-      pending && input.expiresAt ? [{ url: EXPIRES_AT_URL, valueDateTime: input.expiresAt.toISOString() }] : undefined,
+    extension: extension.length > 0 ? extension : undefined,
     contained: buildAppointmentSlots({ schedule, parameters, interval }),
   };
 

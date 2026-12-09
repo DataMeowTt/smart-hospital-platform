@@ -53,6 +53,8 @@ const prefixes = [
   '/admin/',
   '/auth/',
   '/booking',
+  '/consent',
+  '/reports',
   '/cds-services',
   '/dicomweb/',
   '/email/',

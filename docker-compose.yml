@@ -3,6 +3,9 @@
 #   1) The Postgres database
 #   2) The Redis cache
 # You can start all services by running "docker-compose up"
+# Fixed project name so the database volume stays smart-hospital-platform_medplum-postgres-data
+# whatever the folder is called.
+name: smart-hospital-platform
 services:
   postgres:
     image: postgres:16

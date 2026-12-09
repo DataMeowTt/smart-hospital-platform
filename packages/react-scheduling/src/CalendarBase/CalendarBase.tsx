@@ -72,7 +72,7 @@ function slotTitle(slot: Slot): string {
   if (slot.status === 'entered-in-error') {
     return 'Entered in error';
   }
-  return 'Blocked';
+  return slot.comment || 'Blocked';
 }
 
 function slotsToEvents(
@@ -132,6 +132,7 @@ export function CalendarBase(props: CalendarBaseProps): JSX.Element {
     ...fullCalendarProps
   } = props;
 
+  const monthView = controller.view?.type === 'dayGridMonth';
   const eventSources = useMemo(
     () =>
       props.eventSources.map((fhirSource): EventSourceInput => {
@@ -143,7 +144,7 @@ export function CalendarBase(props: CalendarBaseProps): JSX.Element {
         };
 
         const slotExtra = {
-          interactive: false,
+          interactive: Boolean(props.onSelectSlot || props.onDoubleClickSlot),
           display: 'background',
         };
 
@@ -151,11 +152,25 @@ export function CalendarBase(props: CalendarBaseProps): JSX.Element {
           ...source,
           events: [
             ...appointmentsToEvents(appointments, schedule, appointmentExtra),
-            ...slotsToEvents(filteredSlots, schedule, slotExtra),
+            // Busy time is shaded behind the time grid, where it cannot be clicked and month cells
+            // cannot show it. Show it like an event in month view, or when the host handles clicks on it.
+            ...slotsToEvents(filteredSlots, schedule, slotExtra).map((event) =>
+              (monthView || slotExtra.interactive) &&
+              (event.extendedProps as ExtendedEvent & { type: 'slot' }).slot.status !== 'free'
+                ? { ...event, display: 'auto' }
+                : event
+            ),
           ],
         };
       }),
-    [props.eventSources, props.onDoubleClickAppointment, props.onSelectAppointment]
+    [
+      props.eventSources,
+      props.onDoubleClickAppointment,
+      props.onSelectAppointment,
+      props.onSelectSlot,
+      props.onDoubleClickSlot,
+      monthView,
+    ]
   );
 
   const rawEventClick = useCallback(

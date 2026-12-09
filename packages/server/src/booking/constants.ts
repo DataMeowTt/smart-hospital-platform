@@ -16,14 +16,35 @@ export const PROPOSED_TIME_CODE = 'proposed-time';
 export const PATIENT_BOOKING_TAG = 'patient-booking';
 /** Extension on a pending appointment: when it is cancelled if no doctor has confirmed it. */
 export const EXPIRES_AT_URL = `${BOOKING_SYSTEM}/expires-at`;
+/**
+ * Extension on a reschedule request: the booked appointment it replaces. The request is a pending
+ * appointment at the new time; when a doctor confirms it, the old appointment is cancelled.
+ */
+export const REPLACES_URL = `${BOOKING_SYSTEM}/replaces`;
 
 /** Appointment.cancelationReason codes. */
 export const EXPIRED_REASON = 'expired';
 export const RESCHEDULED_REASON = 'rescheduled';
 export const PATIENT_CANCELLED_REASON = 'patient-cancelled';
+export const PATIENT_RESCHEDULED_REASON = 'patient-rescheduled';
+export const RESCHEDULE_DECLINED_REASON = 'reschedule-declined';
+export const RESCHEDULE_WITHDRAWN_REASON = 'reschedule-withdrawn';
+
+/** Why a patient cancelled, as a second Appointment.cancelationReason coding, for the clinic's statistics. */
+export const CANCEL_REASON_SYSTEM = `${BOOKING_SYSTEM}/cancel-reason`;
+export const OTHER_CANCEL_REASON = 'other';
+export const CANCEL_REASONS: Readonly<Record<string, string>> = {
+  'schedule-conflict': 'Bận việc, trùng lịch',
+  'feeling-better': 'Đã đỡ, không cần khám',
+  'other-clinic': 'Đã khám ở nơi khác',
+  'travel-difficulty': 'Khó đi lại',
+  cost: 'Lo ngại chi phí',
+  [OTHER_CANCEL_REASON]: 'Lý do khác',
+};
 
 /** Communication.category codes for notices sent to patients. */
-export type BookingNotice = 'reminder' | 'expired' | 'proposal' | 'proposal-expired';
+export type BookingNotice =
+  'reminder' | 'expired' | 'proposal' | 'proposal-expired' | 'rescheduled' | 'reschedule-declined' | 'waitlist';
 
 /** Appointment tags that mark a reminder as sent. */
 export const REMINDERS = [
@@ -34,13 +55,17 @@ export const REMINDERS = [
 const CONFIRM_TIMEOUT_SETTING = 'bookingConfirmTimeoutMinutes';
 const MIN_LEAD_SETTING = 'bookingMinLeadMinutes';
 const DEFAULT_CONFIRM_TIMEOUT_MINUTES = 60;
+const CHANGE_MIN_HOURS_SETTING = 'bookingChangeMinHours';
 const DEFAULT_MIN_LEAD_MINUTES = 60;
+const DEFAULT_CHANGE_MIN_HOURS = 24;
 
 export interface BookingSettings {
   /** How long a doctor has to confirm a pending appointment, or a patient to choose a proposed time. */
   readonly confirmTimeoutMinutes: number;
   /** How far ahead of the visit a patient must book. */
   readonly minLeadMinutes: number;
+  /** A patient can cancel or move a confirmed visit only this many hours or more before it. */
+  readonly changeMinHours: number;
 }
 
 /**
@@ -52,6 +77,7 @@ export function getBookingSettings(project: Project | undefined): BookingSetting
   return {
     confirmTimeoutMinutes: readMinutes(project, CONFIRM_TIMEOUT_SETTING, DEFAULT_CONFIRM_TIMEOUT_MINUTES, 1, 1440),
     minLeadMinutes: readMinutes(project, MIN_LEAD_SETTING, DEFAULT_MIN_LEAD_MINUTES, 0, 7 * 1440),
+    changeMinHours: readMinutes(project, CHANGE_MIN_HOURS_SETTING, DEFAULT_CHANGE_MIN_HOURS, 0, 30 * 24),
   };
 }
 
@@ -59,6 +85,15 @@ function readMinutes(project: Project | undefined, name: string, fallback: numbe
   const setting = project?.setting?.find((s) => s.name === name);
   const value = setting?.valueInteger ?? setting?.valueDecimal ?? Number(setting?.valueString ?? Number.NaN);
   return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+}
+
+/**
+ * Returns the booked appointment a reschedule request would replace.
+ * @param appointment - The appointment.
+ * @returns The reference string, if the appointment is a reschedule request.
+ */
+export function getReplacedReference(appointment: Appointment | undefined): string | undefined {
+  return appointment?.extension?.find((e) => e.url === REPLACES_URL)?.valueReference?.reference;
 }
 
 export function hasBookingTag(resource: Resource | undefined, code: string): boolean {
@@ -120,6 +155,12 @@ export function getBookingCancelMessage(appointment: Appointment): string | unde
       return 'Lịch hẹn này đã được đề xuất sang giờ khác.';
     case PATIENT_CANCELLED_REASON:
       return 'Bệnh nhân đã hủy lịch hẹn này.';
+    case PATIENT_RESCHEDULED_REASON:
+      return 'Lịch hẹn này đã được đổi sang giờ khác.';
+    case RESCHEDULE_DECLINED_REASON:
+      return 'Yêu cầu đổi lịch này đã bị từ chối.';
+    case RESCHEDULE_WITHDRAWN_REASON:
+      return 'Bệnh nhân đã rút yêu cầu đổi lịch này.';
     default:
       return undefined;
   }

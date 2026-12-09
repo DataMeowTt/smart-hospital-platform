@@ -45,6 +45,11 @@ const theme = createTheme({
   },
 });
 
+// Open the sidebar with labels by default, like the admin app
+if (localStorage['navbarOpen'] === undefined) {
+  localStorage['navbarOpen'] = 'true';
+}
+
 const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 
 const navigate = (path: string): Promise<void> => router.navigate(path);

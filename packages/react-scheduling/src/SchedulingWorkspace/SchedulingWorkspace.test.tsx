@@ -319,7 +319,7 @@ describe('SchedulingWorkspace', () => {
       await waitFor(() => expect(screen.getAllByText('Miles Cooper').length).toBeGreaterThan(0));
       expect(screen.getAllByText('Renee Alvarez').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Available').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Blocked').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Equipment maintenance').length).toBeGreaterThan(0);
     });
 
     test('a source only shows appointments booked on its own schedule', async () => {

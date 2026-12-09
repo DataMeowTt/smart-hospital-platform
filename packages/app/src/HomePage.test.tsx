@@ -30,9 +30,10 @@ describe('HomePage', () => {
     window.localStorage.clear();
   });
 
-  test('Renders default page', async () => {
+  test('Renders admin home page', async () => {
     await setup('/');
-    expect(await screen.findByTestId('search-control')).toBeInTheDocument();
+    expect(await screen.findByText('Trang quản trị bệnh viện')).toBeInTheDocument();
+    expect(screen.queryByTestId('search-control')).not.toBeInTheDocument();
   });
 
   test('Renders with resourceType', async () => {

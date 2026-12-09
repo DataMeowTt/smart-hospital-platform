@@ -1,0 +1,38 @@
+.page {
+  min-height: 100vh;
+}
+
+.hero {
+  background:
+    linear-gradient(90deg, rgba(10, 25, 47, 0.95) 0, rgba(10, 25, 47, 0.92) 560px, rgba(10, 25, 47, 0.15) 960px),
+    url('./hero-hospital.png') center bottom / cover no-repeat;
+}
+
+.heroContent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 400px;
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+
+.heroTitle {
+  max-width: 560px;
+  color: var(--mantine-color-white);
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.heroText {
+  max-width: 520px;
+  margin-top: 16px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.audience {
+  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+}

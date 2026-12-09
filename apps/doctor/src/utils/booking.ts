@@ -7,6 +7,7 @@ import type { Appointment, Slot, Task } from '@medplum/fhirtypes';
 // Must match packages/server/src/booking/constants.ts
 export const BOOKING_SYSTEM = 'https://foomedical.example.com/booking';
 const EXPIRES_AT_URL = `${BOOKING_SYSTEM}/expires-at`;
+const REPLACES_URL = `${BOOKING_SYSTEM}/replaces`;
 const PATIENT_BOOKING_TAG = 'patient-booking';
 
 /** The doctor may propose at most this many other times. */
@@ -17,6 +18,16 @@ export const URGENT_MINUTES = 10;
 
 export function isPatientBooking(appointment: Appointment): boolean {
   return !!appointment.meta?.tag?.some((t) => t.system === BOOKING_SYSTEM && t.code === PATIENT_BOOKING_TAG);
+}
+
+/**
+ * Returns the confirmed visit a patient asked to move, if this appointment is that request.
+ * Confirming the request moves the visit: the server cancels the old one.
+ * @param appointment - The appointment.
+ * @returns The reference string of the visit it replaces.
+ */
+export function getReplacedReference(appointment: Appointment): string | undefined {
+  return appointment.extension?.find((e) => e.url === REPLACES_URL)?.valueReference?.reference;
 }
 
 export function isBookingTask(task: Task): boolean {
@@ -87,6 +98,40 @@ export async function getBookingTarget(
   const slot = await medplum.readReference<Slot>(slotRef);
   const schedule = slot.schedule?.reference;
   return schedule ? { schedule, service } : undefined;
+}
+
+/**
+ * Turns down a patient's request to move a visit. The old visit stays booked.
+ * @param medplum - The Medplum client.
+ * @param appointment - The pending reschedule request.
+ * @param reason - Optional explanation, shown to the patient.
+ * @returns The cancelled request.
+ */
+export async function declineReschedule(
+  medplum: MedplumClient,
+  appointment: WithId<Appointment>,
+  reason: string
+): Promise<WithId<Appointment>> {
+  const updated = await medplum.post<WithId<Appointment>>(`booking/${appointment.id}/decline-reschedule`, { reason });
+  announceCancelled(medplum, updated);
+  return updated;
+}
+
+/**
+ * Announces that the server cancelled an appointment and freed its slots, to refresh other views.
+ * @param medplum - The Medplum client.
+ * @param appointment - The cancelled appointment.
+ */
+export function announceCancelled(medplum: MedplumClient, appointment: WithId<Appointment>): void {
+  medplum.notifyResourceModified({
+    resourceType: 'Appointment',
+    operation: 'update',
+    id: appointment.id,
+    resource: appointment,
+  });
+  appointment.slot?.forEach((slot) => {
+    medplum.notifyResourceModified({ resourceType: 'Slot', operation: 'delete', id: resolveId(slot) });
+  });
 }
 
 /**

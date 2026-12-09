@@ -20,6 +20,7 @@ import { Measurement } from './pages/health-record/Measurement';
 import { Medication } from './pages/health-record/Medication';
 import { Medications } from './pages/health-record/Medications';
 import { Response } from './pages/health-record/Response';
+import { QuestionnaireRequest } from './pages/health-record/QuestionnaireRequest';
 import { Responses } from './pages/health-record/Responses';
 import { Vaccine } from './pages/health-record/Vaccine';
 import { Vaccines } from './pages/health-record/Vaccines';
@@ -52,6 +53,7 @@ export function Router(): JSX.Element {
         <Route path="medications/:medicationId" element={<Medication />} />
         <Route path="questionnaire-responses" element={<Responses />} />
         <Route path="questionnaire-responses/:responseId" element={<Response />} />
+        <Route path="questionnaire-responses/request/:taskId" element={<QuestionnaireRequest />} />
         <Route path="vaccines" element={<Vaccines />} />
         <Route path="vaccines/:vaccineId" element={<Vaccine />} />
         <Route path="vitals" element={<Vitals />} />

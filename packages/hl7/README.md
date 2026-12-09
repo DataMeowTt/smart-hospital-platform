@@ -10,4 +10,4 @@ See: https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings
 
 ## License
 
-[Apache 2.0](../../LICENSE.txt)
+[Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)

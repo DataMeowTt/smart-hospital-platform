@@ -127,7 +127,7 @@ export async function loadTestConfig(): Promise<MedplumServerConfig> {
   config.binaryStorage = 'file:' + mkdtempSync(join(tmpdir(), 'medplum-temp-storage'));
   config.allowedOrigins = undefined;
   config.database.host = process.env['POSTGRES_HOST'] ?? 'localhost';
-  // Same database server as local development (see medplum.config.json and docker-compose.override.yml)
+  // Same database server as local development (see medplum.config.json and docker-compose.yml)
   config.database.port = process.env['POSTGRES_PORT']
     ? Number.parseInt(process.env['POSTGRES_PORT'], 10)
     : config.database.port;

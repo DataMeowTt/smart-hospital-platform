@@ -28,23 +28,27 @@ const schedules: (Schedule & { id: string })[] = [
   },
 ];
 
-async function setup(path: string): Promise<{ medplum: MockClient; find: ReturnType<typeof vi.fn> }> {
+async function setup(
+  path: string,
+  primaryDoctor: string | null = 'Practitioner/doc-1'
+): Promise<{ medplum: MockClient; find: ReturnType<typeof vi.fn> }> {
   const medplum = new MockClient();
   vi.spyOn(medplum, 'searchResources').mockImplementation((async (type: string) =>
     type === 'HealthcareService' ? [service] : schedules) as never);
   const time = new Date(Date.now() + 26 * HOUR);
   time.setUTCMinutes(0, 0, 0);
-  const find = vi.fn(async (_url: string): Promise<Bundle> => ({
+  // Doctor Hai is also free an hour later
+  const find = vi.fn(async (url: string): Promise<Bundle> => ({
     resourceType: 'Bundle',
     type: 'searchset',
-    entry: [
-      { resource: { resourceType: 'Appointment', status: 'proposed', participant: [], start: time.toISOString() } },
-    ],
+    entry: [time, ...(url.includes('sch-2') ? [new Date(time.getTime() + HOUR)] : [])].map((t) => ({
+      resource: { resourceType: 'Appointment', status: 'proposed', participant: [], start: t.toISOString() },
+    })),
   }));
   vi.spyOn(medplum, 'get').mockImplementation((async (url: string | URL) => {
     const text = url.toString();
     if (text === 'primary-doctor') {
-      return { doctor: { reference: 'Practitioner/doc-1' } };
+      return { doctor: primaryDoctor ? { reference: primaryDoctor } : undefined };
     }
     if (text === 'booking/settings') {
       return { confirmTimeoutMinutes: 45, minLeadMinutes: 120 };
@@ -91,6 +95,39 @@ test('Books the same doctor and service again', async () => {
   expect(url.searchParams.get('schedule')).toBe('Schedule/sch-2');
   expect(url.searchParams.get('service-type-reference')).toBe('HealthcareService/svc-1');
 
-  fireEvent.click(await screen.findByRole('button', { name: /^\d{2}:\d{2}$/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /^\d{2}:\d{2}$/ }))[0]);
   expect(await screen.findByText(/Nếu bác sĩ chưa xác nhận trong 45 phút/)).toBeInTheDocument();
+});
+
+test('Without a primary doctor, picks the day and time first, then a doctor free then', async () => {
+  const { medplum, find } = await setup('/get-care', null);
+  const post = vi.spyOn(medplum, 'post').mockResolvedValue({});
+  expect(await screen.findByText(/rồi chọn một bác sĩ còn trống giờ đó/)).toBeInTheDocument();
+  expect(screen.queryByLabelText('Bác sĩ')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Tư vấn/ }));
+
+  // Every doctor's free times, put together by day
+  await vi.waitFor(() => expect(find).toHaveBeenCalledTimes(2));
+  expect(find.mock.calls.map((c) => new URL(c[0]).searchParams.get('schedule')).sort()).toStrictEqual([
+    'Schedule/sch-1',
+    'Schedule/sch-2',
+  ]);
+  const freeDay = await screen.findByRole('button', { name: /: 2 giờ trống$/ });
+  expect(freeDay).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByRole('button', { name: /hết giờ trống$/ }).every((b) => b.hasAttribute('disabled'))).toBe(true);
+
+  // Two doctors are free at the first time: the patient chooses one
+  fireEvent.click(screen.getByRole('button', { name: /· 2 bác sĩ/ }));
+  expect(screen.queryByText(/Nếu bác sĩ chưa xác nhận/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Bác sĩ Hai' }));
+  expect(await screen.findByText(/Nếu bác sĩ chưa xác nhận trong 45 phút/)).toBeInTheDocument();
+
+  // Only one doctor is free at the second time: chosen at once
+  fireEvent.click(screen.getByRole('button', { name: /· 1 bác sĩ/ }));
+  expect(screen.getByText('Bác sĩ Hai', { selector: 'b' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Lý do khám'), { target: { value: 'Ho' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+  await vi.waitFor(() =>
+    expect(post).toHaveBeenCalledWith('booking', expect.objectContaining({ scheduleId: 'sch-2', reason: 'Ho' }))
+  );
 });

@@ -4,6 +4,9 @@ import { allOk, badRequest, extractServiceTypeReferences, flatMapFilter, Operati
 import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { Appointment, Slot } from '@medplum/fhirtypes';
 import { getBookingCancelMessage } from '../../booking/constants';
+import type { Notice } from '../../booking/notify';
+import { emailNotice } from '../../booking/notify';
+import { completeReschedule, readReplacedAppointment } from '../../booking/reschedule';
 import { closeBookingTasks } from '../../booking/tasks';
 import { getAuthenticatedContext } from '../../context';
 import { copyPaths, getPath, withPath, withPaths } from '../../util/withpath';
@@ -35,6 +38,7 @@ const confirmOperation = makeOperationDefinition(
 export async function appointmentConfirmHandler(req: FhirRequest): Promise<FhirResponse> {
   const ctx = getAuthenticatedContext();
   const appointmentId = req.params.id;
+  let notice: Notice | undefined;
   const updatedResources = await ctx.repo.withTransaction(
     async (txRepo) => {
       const appointment = await txRepo.readResource<Appointment>('Appointment', appointmentId);
@@ -45,6 +49,9 @@ export async function appointmentConfirmHandler(req: FhirRequest): Promise<FhirR
           )
         );
       }
+
+      // A patient's request to move a visit: the visit it replaces must still be booked
+      const replaced = await readReplacedAppointment(txRepo, appointment);
 
       // Don't allow confirming an appointment for a service that has been deactivated.
       const serviceRefs = flatMapFilter(appointment.serviceType, (concept, idx) => {
@@ -94,15 +101,21 @@ export async function appointmentConfirmHandler(req: FhirRequest): Promise<FhirR
       // Set appointment.status to `booked`
       const updatedAppointment = await txRepo.updateResource<Appointment>({ ...appointment, status: 'booked' });
       await closeBookingTasks(txRepo, updatedAppointment, 'completed');
+      if (replaced) {
+        notice = await completeReschedule(txRepo, updatedAppointment, replaced);
+      }
 
       return [updatedAppointment, ...updatedSlots];
     },
     {
       serializable: true,
-      resourceTypes: ['Appointment', 'HealthcareService', 'Schedule', 'Slot', 'Task'],
+      resourceTypes: ['Appointment', 'HealthcareService', 'Schedule', 'Slot', 'Task', 'Communication'],
       source: 'appointmentConfirm',
     }
   );
+  if (notice) {
+    await emailNotice(ctx.repo.getSystemRepo(), updatedResources[0].meta?.project, notice);
+  }
   const bundle = {
     resourceType: 'Bundle',
     type: 'transaction-response',

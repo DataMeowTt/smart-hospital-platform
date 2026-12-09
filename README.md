@@ -2,12 +2,12 @@
 
 Nền tảng số cho phòng khám và bệnh viện: bệnh nhân đặt lịch và theo dõi hồ sơ sức khỏe, bác sĩ quản lý lịch khám và công việc, quản trị viên vận hành dữ liệu. Toàn bộ dữ liệu lâm sàng lưu theo chuẩn **HL7 FHIR R4**.
 
-| Thành phần | Dành cho | Địa chỉ local |
-| --- | --- | --- |
-| Cổng bệnh nhân (`apps/patient`) | Bệnh nhân | http://localhost:3001 |
+| Thành phần                      | Dành cho               | Địa chỉ local         |
+| ------------------------------- | ---------------------- | --------------------- |
+| Cổng bệnh nhân (`apps/patient`) | Bệnh nhân              | http://localhost:3001 |
 | Ứng dụng bác sĩ (`apps/doctor`) | Bác sĩ, điều phối viên | http://localhost:3002 |
-| Trang quản trị (`packages/app`) | Quản trị viên | http://localhost:3000 |
-| API server (`packages/server`) | Các ứng dụng trên | http://localhost:8103 |
+| Trang quản trị (`packages/app`) | Quản trị viên          | http://localhost:3000 |
+| API server (`packages/server`)  | Các ứng dụng trên      | http://localhost:8103 |
 
 ## Mục lục
 
@@ -132,13 +132,13 @@ scripts/
    npm ci
    ```
 
-2. Khởi động PostgreSQL (cổng **5433**) và Redis (cổng 6379):
+2. Khởi động PostgreSQL (cổng 5432) và Redis (cổng 6379):
 
    ```sh
    docker compose up -d
    ```
 
-   Cổng 5433 tránh đụng PostgreSQL cài sẵn trên máy. Nếu database chạy ở nơi khác, sửa mục `database` trong `packages/server/medplum.config.json`; test và migration nhận thêm biến môi trường `POSTGRES_HOST`, `POSTGRES_PORT`.
+   Nếu máy đã có PostgreSQL khác chạy ở cổng 5432 (ví dụ bản cài bằng Homebrew), hãy tắt nó trước, chẳng hạn `brew services stop postgresql@15`. Nếu database chạy ở nơi khác, sửa mục `database` trong `packages/server/medplum.config.json`; test và migration nhận thêm biến môi trường `POSTGRES_HOST`, `POSTGRES_PORT`.
 
 3. Build các package dùng chung (lần đầu, hoặc khi chúng thay đổi):
 
@@ -155,7 +155,7 @@ scripts/
 
    Kiểm tra: http://localhost:8103/healthcheck trả về `"postgres":true,"redis":true`.
 
-5. Chạy ứng dụng. Lần đầu, Vite tạo file `.env` từ `.env.defaults`. Sửa `MEDPLUM_BASE_URL=http://localhost:8103/` trong `.env` của từng app:
+5. Chạy ứng dụng. Lần đầu, Vite tạo file `.env` từ `.env.defaults`. Sửa `MEDPLUM_BASE_URL=http://localhost:8103/` trong `.env` của từng app, và thêm `MEDPLUM_PROJECT_ID=5a11967b-0147-4f46-b0f0-73fdbd96f1ba` (project "My Smart Hospital", xem [Dữ liệu và quyền riêng tư](#dữ-liệu-và-quyền-riêng-tư)) trong `apps/patient/.env`:
 
    ```sh
    cd apps/patient && npm run dev   # http://localhost:3001
@@ -167,48 +167,45 @@ scripts/
 
 Mỗi project có thể đổi các mốc thời gian bằng `Project.setting` trong trang quản trị:
 
-| Setting | Mặc định | Giới hạn | Ý nghĩa |
-| --- | --- | --- | --- |
-| `bookingConfirmTimeoutMinutes` | 60 | 1–1440 | Số phút bác sĩ có để xác nhận trước khi lịch tự hủy |
-| `bookingMinLeadMinutes` | 60 | 0–10080 | Phải đặt trước giờ khám ít nhất bao nhiêu phút |
+| Setting                        | Mặc định | Giới hạn | Ý nghĩa                                             |
+| ------------------------------ | -------- | -------- | --------------------------------------------------- |
+| `bookingConfirmTimeoutMinutes` | 60       | 1–1440   | Số phút bác sĩ có để xác nhận trước khi lịch tự hủy |
+| `bookingMinLeadMinutes`        | 60       | 0–10080  | Phải đặt trước giờ khám ít nhất bao nhiêu phút      |
 
 Giá trị ngoài giới hạn hoặc sai kiểu sẽ dùng mặc định. Ứng dụng đọc cấu hình đang áp dụng qua `GET /booking/settings`.
 
 **API đặt lịch** (cần đăng nhập):
 
-| Phương thức | Đường dẫn | Ai dùng | Mô tả |
-| --- | --- | --- | --- |
-| `POST` | `/booking` | Bệnh nhân | Đặt lịch, tối đa 3 lịch chờ xác nhận cùng lúc |
-| `POST` | `/booking/:id/cancel` | Bệnh nhân | Hủy lịch của mình |
-| `POST` | `/fhir/R4/Appointment/:id/$confirm` | Bác sĩ | Xác nhận lịch |
-| `POST` | `/booking/:id/propose` | Bác sĩ, quản trị | Đề xuất giờ khác: `{ starts, reason }` |
-| `GET` | `/booking/proposals` | Bệnh nhân | Các đề xuất còn hiệu lực |
-| `POST` | `/booking/proposals/:id/accept` | Bệnh nhân | Chọn một giờ: `{ start }` |
-| `POST` | `/booking/proposals/:id/decline` | Bệnh nhân | Từ chối đề xuất |
-| `GET` | `/booking/notifications` | Bệnh nhân | 20 thông báo mới nhất |
+| Phương thức | Đường dẫn                           | Ai dùng          | Mô tả                                         |
+| ----------- | ----------------------------------- | ---------------- | --------------------------------------------- |
+| `POST`      | `/booking`                          | Bệnh nhân        | Đặt lịch, tối đa 3 lịch chờ xác nhận cùng lúc |
+| `POST`      | `/booking/:id/cancel`               | Bệnh nhân        | Hủy lịch của mình                             |
+| `POST`      | `/fhir/R4/Appointment/:id/$confirm` | Bác sĩ           | Xác nhận lịch                                 |
+| `POST`      | `/booking/:id/propose`              | Bác sĩ, quản trị | Đề xuất giờ khác: `{ starts, reason }`        |
+| `GET`       | `/booking/proposals`                | Bệnh nhân        | Các đề xuất còn hiệu lực                      |
+| `POST`      | `/booking/proposals/:id/accept`     | Bệnh nhân        | Chọn một giờ: `{ start }`                     |
+| `POST`      | `/booking/proposals/:id/decline`    | Bệnh nhân        | Từ chối đề xuất                               |
+| `GET`       | `/booking/notifications`            | Bệnh nhân        | 20 thông báo mới nhất                         |
 
 ## Dữ liệu và quyền riêng tư
 
 Tài liệu chuẩn bị phản biện về nguồn dữ liệu, chuẩn y tế và pháp lý: [docs/DATA_AND_STANDARDS_DEFENSE.md](docs/DATA_AND_STANDARDS_DEFENSE.md).
 
-Dự án không dùng dữ liệu của bệnh nhân thật. Hồ sơ sức khỏe là dữ liệu cá nhân nhạy cảm, nên mọi dữ liệu demo đều là dữ liệu giả lập và được gắn nhãn chuẩn `HTEST` (*test health data*) để luôn phân biệt và xóa được.
+Dự án không dùng dữ liệu của bệnh nhân thật. Hồ sơ sức khỏe là dữ liệu cá nhân nhạy cảm, nên mọi dữ liệu demo đều là dữ liệu giả lập và được gắn nhãn chuẩn `HTEST` (_test health data_) để luôn phân biệt và xóa được.
 
 **Dữ liệu giả lập quy mô lớn (Synthea).** [Synthea](https://github.com/synthetichealth/synthea) là công cụ mã nguồn mở sinh bệnh nhân giả lập theo chuẩn FHIR R4, mô phỏng diễn tiến bệnh qua nhiều năm.
 
-Dựng lại toàn bộ dữ liệu demo trên máy mới, khi API server đang chạy (cần Java 17+ và Python 3 có `openpyxl` nếu chuyển file ICD-10):
+Dựng lại toàn bộ dữ liệu demo trên máy mới, khi API server đang chạy (cần Java 17+), bằng một lệnh:
 
 ```sh
-scripts/synthea/generate.sh 300                                # 1. sinh 300 bệnh nhân, 10 năm lịch sử (vài phút)
-node scripts/synthea/import-synthea.mjs --create-project       # 2. nạp vào project "Smart Hospital Demo" (khoảng 1 giờ)
-                                                               #    dòng "Project: ... (<projectId>)" in ra id của project
-node scripts/terminology/load-icd10-vn.mjs --project <projectId>   # 3. nạp danh mục ICD-10 tiếng Việt
-node scripts/synthea/setup-demo-accounts.mjs --project <projectId> # 4. AccessPolicy bệnh nhân, mở đăng ký, tài khoản demo
+scripts/demo/setup.sh
 ```
 
-- Script đăng nhập bằng tài khoản super admin mặc định (`admin@example.com`). Muốn dùng tài khoản khác thì đặt biến `SYNTHEA_EMAIL`/`SYNTHEA_PASSWORD` và `TERMINOLOGY_EMAIL`/`TERMINOLOGY_PASSWORD`.
-- Nếu bị ngắt giữa chừng, chạy lại bước 2 với `--project <projectId>` thay cho `--create-project`. Script bỏ qua bệnh nhân đã nạp xong và nạp lại bệnh nhân đang dở.
-- Máy ít RAM thì thêm `--concurrency 1`.
-- Kết quả với cùng tham số mặc định: 300 bệnh nhân, khoảng 255.000 bản ghi (16.705 lượt khám, 148.476 kết quả xét nghiệm và chỉ số, 13.690 đơn thuốc, 10.750 chẩn đoán).
+Lệnh này tạo project **"My Smart Hospital"** với đúng dữ liệu của nhóm (13 bác sĩ, 36 bệnh nhân có tài khoản, lịch khám, chat, phiếu hỏi, đơn thuốc) từ `scripts/demo/snapshot.json`, rồi nạp 300 bệnh nhân Synthea, danh mục ICD-10 tiếng Việt và gán bác sĩ chính vào cùng project đó. Chi tiết và danh sách tài khoản: [scripts/demo/README.md](scripts/demo/README.md).
+
+- Script Synthea đăng nhập bằng tài khoản super admin mặc định (`admin@example.com`). Muốn dùng tài khoản khác thì đặt biến `SYNTHEA_EMAIL`/`SYNTHEA_PASSWORD` và `TERMINOLOGY_EMAIL`/`TERMINOLOGY_PASSWORD`.
+- Bị ngắt giữa chừng thì chạy lại `setup.sh`: bước nào xong rồi sẽ bỏ qua, bệnh nhân Synthea nạp dở sẽ được nạp lại.
+- Kết quả: 300 bệnh nhân Synthea, khoảng 330.000 bản ghi (khoảng 21.000 lượt khám, 198.000 kết quả xét nghiệm và chỉ số, 18.000 đơn thuốc, 11.600 chẩn đoán). Số liệu chênh nhẹ giữa các máy.
 
 Trước khi nạp, script Việt hóa phần nhân khẩu học:
 
@@ -220,10 +217,10 @@ Nội dung lâm sàng giữ nguyên: lượt khám, chẩn đoán, xét nghiệm
 
 **Đồng ý xử lý dữ liệu (Consent).** Khi đăng ký, bệnh nhân chọn riêng từng mục:
 
-| Mục | Bắt buộc | Ý nghĩa |
-| --- | --- | --- |
-| Xử lý dữ liệu để khám chữa bệnh | Có | Không đồng ý thì không dùng được dịch vụ |
-| Dùng trợ lý AI hỗ trợ tóm tắt hồ sơ | Không | Có thể bật, tắt bất cứ lúc nào trong *Tài khoản → Quyền riêng tư* |
+| Mục                                 | Bắt buộc | Ý nghĩa                                                           |
+| ----------------------------------- | -------- | ----------------------------------------------------------------- |
+| Xử lý dữ liệu để khám chữa bệnh     | Có       | Không đồng ý thì không dùng được dịch vụ                          |
+| Dùng trợ lý AI hỗ trợ tóm tắt hồ sơ | Không    | Có thể bật, tắt bất cứ lúc nào trong _Tài khoản → Quyền riêng tư_ |
 
 - Mỗi lựa chọn được lưu thành một tài nguyên FHIR `Consent`, kèm phiên bản và nguyên văn điều khoản bệnh nhân đã đọc. Lịch sử phiên bản cho biết bệnh nhân đổi ý lúc nào.
 - Tài khoản tạo trước khi có tính năng này, hoặc đăng ký bằng Google, sẽ được hỏi trước khi vào ứng dụng.
@@ -273,7 +270,3 @@ Kiểm thử giao diện đăng nhập bằng Playwright: xem [packages/e2e/READ
 - [deploy/observability/README.md](deploy/observability/README.md): thu metrics qua OpenTelemetry, dashboard Grafana, cảnh báo Prometheus và kịch bản nghiệm thu.
 
 Worker đặt lịch xuất metric qua OpenTelemetry: số lịch tự hủy, số đề xuất hết hạn và số lần nhắc lịch.
-
-## Giấy phép
-
-Phát hành theo Apache License 2.0. Xem [LICENSE.txt](LICENSE.txt) và [NOTICE](NOTICE).

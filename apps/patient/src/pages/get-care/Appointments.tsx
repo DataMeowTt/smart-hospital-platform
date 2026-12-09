@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Alert, Badge, Box, Button, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import type { WithId } from '@medplum/core';
 import { getExtension, getReferenceString, normalizeErrorString, ServiceTypeReferenceURI } from '@medplum/core';
@@ -12,19 +12,30 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { InfoSection } from '../../components/InfoSection';
 import { PageBanner } from '../../components/PageBanner';
+import type { BookingSettings } from '../../utils/booking';
 import {
   acceptProposal,
+  cancelBooking,
+  canChange,
   declineProposal,
+  DEFAULT_BOOKING_SETTINGS,
   formatTimeLeft,
+  getBookingSettings,
   getCancelReason,
   getExpiresAt,
   getNotices,
+  answerReferral,
+  getWaitlist,
+  leaveWaitlist,
   getProposals,
   getProposedTimes,
   getRebookQuery,
+  getReplacedReference,
+  requestReschedule,
 } from '../../utils/booking';
 import { formatClinicDay, formatClinicTime } from '../../utils/clinicTime';
 import { showErrorNotification } from '../../utils/notifications';
+import { CancelModal, RescheduleModal } from './ChangeAppointmentModals';
 
 const statuses: Partial<Record<Appointment['status'], { label: string; color: string }>> = {
   pending: { label: 'Chờ xác nhận', color: 'orange' },
@@ -46,9 +57,16 @@ export function Appointments(): JSX.Element {
   const [appointments, setAppointments] = useState<WithId<Appointment>[]>();
   const [proposals, setProposals] = useState<WithId<Task>[]>([]);
   const [notices, setNotices] = useState<Communication[]>([]);
+  const [waitlist, setWaitlist] = useState<WithId<Task>[]>([]);
   const [error, setError] = useState<unknown>();
   const [cancelling, setCancelling] = useState<WithId<Appointment>>();
+  const [rescheduling, setRescheduling] = useState<WithId<Appointment>>();
+  const [settings, setSettings] = useState<BookingSettings>(DEFAULT_BOOKING_SETTINGS);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getBookingSettings(medplum).then(setSettings).catch(console.error);
+  }, [medplum]);
 
   const loadAppointments = useCallback(
     () =>
@@ -67,6 +85,9 @@ export function Appointments(): JSX.Element {
         getNotices(medplum)
           .then(setNotices)
           .catch(() => setNotices([])),
+        getWaitlist(medplum)
+          .then(setWaitlist)
+          .catch(() => setWaitlist([])),
       ]),
     [medplum, patient]
   );
@@ -97,7 +118,16 @@ export function Appointments(): JSX.Element {
 
   const isUpcoming = (a: Appointment): boolean =>
     (a.status === 'pending' || a.status === 'booked') && new Date(a.start as string).getTime() > loadedAt;
-  const upcoming = appointments.filter(isUpcoming).reverse();
+  // An open request to move a visit is shown on the visit it would replace
+  const requests = new Map<string, WithId<Appointment>>();
+  for (const a of appointments) {
+    const replaced = getReplacedReference(a);
+    if (a.status === 'pending' && replaced && appointments.some((b) => `Appointment/${b.id}` === replaced)) {
+      requests.set(replaced, a);
+    }
+  }
+  const isOpenRequest = (a: Appointment): boolean => [...requests.values()].includes(a as WithId<Appointment>);
+  const upcoming = appointments.filter((a) => isUpcoming(a) && !isOpenRequest(a)).reverse();
   const past = appointments.filter((a) => !isUpcoming(a));
   const openProposals = proposals.filter((p) => new Date(p.restriction?.period?.end ?? 0).getTime() > now);
 
@@ -119,9 +149,16 @@ export function Appointments(): JSX.Element {
     }
   }
 
-  async function cancel(): Promise<void> {
-    if (await run(() => medplum.post(`booking/${cancelling?.id}/cancel`, {}), 'Đã hủy lịch hẹn')) {
+  async function cancel(reasonCode: string, note: string): Promise<void> {
+    if (await run(() => cancelBooking(medplum, cancelling as Appointment, reasonCode, note), 'Đã hủy lịch hẹn')) {
       setCancelling(undefined);
+    }
+  }
+
+  async function reschedule(start: string): Promise<void> {
+    const message = `Đã gửi yêu cầu đổi sang ${formatClinicTime(start)}, ${formatClinicDay(start)}. Bác sĩ sẽ duyệt trong vòng ${settings.confirmTimeoutMinutes} phút.`;
+    if (await run(() => requestReschedule(medplum, rescheduling as Appointment, start), message)) {
+      setRescheduling(undefined);
     }
   }
 
@@ -130,7 +167,7 @@ export function Appointments(): JSX.Element {
       <PageBanner
         icon={IconCalendarEvent}
         title="Lịch hẹn của tôi"
-        description="Xem bác sĩ đã xác nhận chưa, hoặc hủy lịch bạn không đến được."
+        description={`Xem bác sĩ đã xác nhận chưa, đổi hoặc hủy lịch. Lịch đã xác nhận chỉ đổi hoặc hủy được trước giờ khám ít nhất ${settings.changeMinHours} giờ.`}
       >
         <Button component={Link} to="/get-care" variant="white" c="var(--brand-deep)">
           Đặt lịch mới
@@ -159,9 +196,106 @@ export function Appointments(): JSX.Element {
         Sắp tới
       </Title>
       {upcoming.length === 0 && <Text mb="xl">Bạn chưa có lịch hẹn nào sắp tới.</Text>}
-      {upcoming.map((a) => (
-        <AppointmentCard key={a.id} appointment={a} now={now} onCancel={() => setCancelling(a)} />
-      ))}
+      {upcoming.map((a) => {
+        const request = requests.get(`Appointment/${a.id}`);
+        const changeable = canChange(a, settings, now);
+        return (
+          <AppointmentCard
+            key={a.id}
+            appointment={a}
+            now={now}
+            request={request}
+            changeMinHours={changeable ? undefined : settings.changeMinHours}
+            onCancel={changeable ? () => setCancelling(a) : undefined}
+            onReschedule={changeable && a.status === 'booked' && !request ? () => setRescheduling(a) : undefined}
+            onWithdraw={
+              request
+                ? () => run(() => cancelBooking(medplum, request), 'Đã rút yêu cầu đổi lịch. Lịch cũ vẫn giữ nguyên.')
+                : undefined
+            }
+            saving={saving}
+          />
+        );
+      })}
+      {waitlist.length > 0 && (
+        <>
+          <Title order={2} mb="md">
+            Đang chờ chỗ trống
+          </Title>
+          <InfoSection>
+            <Stack gap="sm">
+              {waitlist.map((w) => {
+                const referral = w.input?.find((i) => i.type.coding?.[0]?.code === 'referral')?.valueReference;
+                if (w.status === 'failed') {
+                  return (
+                    <Group key={w.id} gap="sm" wrap="nowrap">
+                      <IconClockHour4 size={20} />
+                      <Text c="dimmed">{w.description}</Text>
+                      <Badge color="gray" variant="light">
+                        {w.businessStatus?.text ?? 'Quá hạn (chưa khám)'}
+                      </Badge>
+                      <Text size="sm" c="dimmed">
+                        Lý do: {w.statusReason?.text ?? 'Không trống lịch'}
+                      </Text>
+                    </Group>
+                  );
+                }
+                return (
+                  <Stack key={w.id} gap={6}>
+                    <Group justify="space-between" wrap="nowrap">
+                      <Group gap="sm" wrap="nowrap">
+                        <IconClockHour4 size={20} />
+                        <Text>{w.description}</Text>
+                      </Group>
+                      <Button
+                        variant="subtle"
+                        color="red"
+                        radius="xl"
+                        loading={saving}
+                        onClick={() => run(() => leaveWaitlist(medplum, w), 'Đã rút đăng ký chờ')}
+                      >
+                        Rút đăng ký
+                      </Button>
+                    </Group>
+                    {referral && (
+                      <Alert color="orange" title="Bác sĩ giới thiệu bác sĩ khác">
+                        <Text size="sm" mb="xs">
+                          Giờ này vẫn kín. Bác sĩ {referral.display} đang trống đúng giờ này. Đồng ý thì lịch hẹn được
+                          đặt ngay với bác sĩ {referral.display}; từ chối thì bạn vẫn ở hàng chờ.
+                        </Text>
+                        <Group gap="xs">
+                          <Button
+                            size="xs"
+                            radius="xl"
+                            loading={saving}
+                            onClick={() =>
+                              run(() => answerReferral(medplum, w, true), `Đã đặt lịch với bác sĩ ${referral.display}`)
+                            }
+                          >
+                            Đồng ý
+                          </Button>
+                          <Button
+                            size="xs"
+                            radius="xl"
+                            variant="default"
+                            loading={saving}
+                            onClick={() => run(() => answerReferral(medplum, w, false), 'Bạn vẫn ở trong hàng chờ')}
+                          >
+                            Từ chối
+                          </Button>
+                        </Group>
+                      </Alert>
+                    )}
+                  </Stack>
+                );
+              })}
+              <Text size="sm" c="dimmed">
+                Nếu có người hủy, hệ thống tự đặt giờ đó cho bạn và gửi thông báo. Bác sĩ vẫn cần xác nhận.
+              </Text>
+            </Stack>
+          </InfoSection>
+        </>
+      )}
       {notices.length > 0 && (
         <>
           <Title order={2} mb="md">
@@ -192,20 +326,19 @@ export function Appointments(): JSX.Element {
           ))}
         </>
       )}
-      <Modal opened={!!cancelling} onClose={() => setCancelling(undefined)} title="Hủy lịch hẹn?" radius="lg" centered>
-        <Text mb="lg">
-          Lịch hẹn lúc {formatClinicTime(cancelling?.start)}, {formatClinicDay(cancelling?.start)} sẽ bị hủy và giờ này
-          được nhường cho người khác.
-        </Text>
-        <Group justify="flex-end">
-          <Button radius="xl" variant="default" onClick={() => setCancelling(undefined)}>
-            Giữ lịch
-          </Button>
-          <Button radius="xl" color="red" loading={saving} onClick={cancel}>
-            Hủy lịch
-          </Button>
-        </Group>
-      </Modal>
+      <CancelModal
+        appointment={cancelling}
+        saving={saving}
+        onClose={() => setCancelling(undefined)}
+        onCancel={(reasonCode, note) => cancel(reasonCode, note).catch(console.error)}
+      />
+      <RescheduleModal
+        appointment={rescheduling}
+        settings={settings}
+        saving={saving}
+        onClose={() => setRescheduling(undefined)}
+        onReschedule={(start) => reschedule(start).catch(console.error)}
+      />
     </Box>
   );
 }
@@ -251,10 +384,18 @@ function ProposalCard({ proposal, now, saving, onAccept, onDecline }: ProposalCa
 interface AppointmentCardProps {
   readonly appointment: Appointment;
   readonly now: number;
+  /** An open request to move this visit. */
+  readonly request?: Appointment;
+  /** Set when the visit is too close to change: the patient must call the clinic. */
+  readonly changeMinHours?: number;
+  readonly saving?: boolean;
   readonly onCancel?: () => void;
+  readonly onReschedule?: () => void;
+  readonly onWithdraw?: () => void;
 }
 
-function AppointmentCard({ appointment, now, onCancel }: AppointmentCardProps): JSX.Element {
+function AppointmentCard(props: AppointmentCardProps): JSX.Element {
+  const { appointment, now, request, changeMinHours, saving, onCancel, onReschedule, onWithdraw } = props;
   const status = statuses[appointment.status];
   const serviceType = appointment.serviceType?.[0];
   const service =
@@ -263,12 +404,15 @@ function AppointmentCard({ appointment, now, onCancel }: AppointmentCardProps): 
   const reason = appointment.reasonCode?.[0]?.text;
   const expiresAt = getExpiresAt(appointment);
   const cancelReason = getCancelReason(appointment);
-  const expired = appointment.cancelationReason?.coding?.some((c) => c.code === 'expired');
+  const isRequest = !!getReplacedReference(appointment);
+  const expired = !isRequest && appointment.cancelationReason?.coding?.some((c) => c.code === 'expired');
+  const requestDeadline = request && getExpiresAt(request);
   return (
     <InfoSection>
       <Group justify="space-between">
         <div>
           <Text fz="1.25rem" fw={700}>
+            {isRequest && 'Yêu cầu đổi lịch sang '}
             {formatClinicTime(appointment.start)}, {formatClinicDay(appointment.start)}
           </Text>
           <Text fz="1rem">{[service, doctor && `bác sĩ ${doctor}`].filter(Boolean).join(', ')}</Text>
@@ -288,11 +432,33 @@ function AppointmentCard({ appointment, now, onCancel }: AppointmentCardProps): 
               {cancelReason}
             </Text>
           )}
+          {request && (
+            <Text fz="0.875rem" c="orange.8">
+              Đang chờ bác sĩ duyệt đổi sang {formatClinicTime(request.start)}, {formatClinicDay(request.start)}
+              {requestDeadline && ` (${formatTimeLeft(requestDeadline.getTime() - now)})`}. Lịch cũ vẫn giữ nguyên nếu
+              bác sĩ không đồng ý.
+            </Text>
+          )}
+          {changeMinHours !== undefined && appointment.status === 'booked' && (
+            <Text fz="0.875rem" c="dimmed">
+              Đã quá hạn đổi hoặc hủy (trước giờ khám {changeMinHours} giờ). Vui lòng liên hệ phòng khám nếu cần.
+            </Text>
+          )}
         </div>
         <Group>
           <Badge size="lg" color={status?.color ?? 'gray'}>
             {status?.label ?? appointment.status}
           </Badge>
+          {onReschedule && (
+            <Button variant="light" onClick={onReschedule}>
+              Đổi lịch
+            </Button>
+          )}
+          {onWithdraw && (
+            <Button variant="light" color="gray" loading={saving} onClick={onWithdraw}>
+              Rút yêu cầu đổi lịch
+            </Button>
+          )}
           {onCancel && (
             <Button variant="light" color="red" onClick={onCancel}>
               Hủy lịch

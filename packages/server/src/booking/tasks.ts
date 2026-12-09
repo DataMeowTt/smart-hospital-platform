@@ -4,7 +4,7 @@ import type { WithId } from '@medplum/core';
 import { createReference, getReferenceString, Operator } from '@medplum/core';
 import type { Appointment, Practitioner, Reference, Task } from '@medplum/fhirtypes';
 import type { Repository, SystemRepository } from '../fhir/repo';
-import { BOOKING_SYSTEM, CONFIRM_CODE, getExpiresAt } from './constants';
+import { BOOKING_SYSTEM, CONFIRM_CODE, formatClinicTime, getExpiresAt, getReplacedReference } from './constants';
 
 const CLOSED_STATUSES = ['completed', 'cancelled', 'rejected', 'failed'];
 
@@ -20,6 +20,11 @@ export async function createBookingTasks(
   const actors = appointment.participant.map((p) => p.actor);
   const patient = actors.find((a) => a?.reference?.startsWith('Patient/'));
   const due = getExpiresAt(appointment)?.toISOString() ?? appointment.start;
+  const replaced = getReplacedReference(appointment);
+  // A reschedule request uses the same task, so it expires and closes like any pending booking
+  const replacedStart = replaced
+    ? (await systemRepo.readReference<Appointment>({ reference: replaced })).start
+    : undefined;
   for (const doctor of actors.filter((a) => a?.reference?.startsWith('Practitioner/'))) {
     await systemRepo.createResource<Task>({
       resourceType: 'Task',
@@ -27,8 +32,14 @@ export async function createBookingTasks(
       status: 'requested',
       intent: 'order',
       priority: 'routine',
-      code: { coding: [{ system: BOOKING_SYSTEM, code: CONFIRM_CODE }], text: 'Xác nhận lịch hẹn' },
-      description: 'Lịch hẹn tự hủy nếu chưa được xác nhận trước hạn.',
+      code: {
+        coding: [{ system: BOOKING_SYSTEM, code: CONFIRM_CODE }],
+        text: replaced ? 'Duyệt yêu cầu đổi lịch' : 'Xác nhận lịch hẹn',
+      },
+      description: replaced
+        ? `Bệnh nhân xin đổi lịch từ ${formatClinicTime(replacedStart)} sang ${formatClinicTime(appointment.start)}. ` +
+          'Yêu cầu tự hủy nếu chưa được duyệt trước hạn; lịch cũ vẫn giữ nguyên.'
+        : 'Lịch hẹn tự hủy nếu chưa được xác nhận trước hạn.',
       focus: createReference(appointment),
       for: patient,
       requester: patient as Task['requester'],

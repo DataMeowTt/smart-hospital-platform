@@ -11,6 +11,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { BOOKING_SYSTEM } from '../../utils/booking';
 import { showErrorNotification } from '../../utils/notifications';
 import { AppointmentDetails } from './AppointmentDetails';
 
@@ -495,5 +496,59 @@ describe('AppointmentDetails', () => {
 
     // button is not rendered when status is "booked"
     expect(screen.queryByRole('button', { name: 'Confirm Appointment' })).not.toBeInTheDocument();
+  });
+
+  test('Reschedule request: approve moves the visit, decline keeps it', async () => {
+    const user = userEvent.setup();
+    const old = await medplum.createResource<Appointment>({
+      ...createAppointment({ id: 'old-visit', start: '2024-01-14T09:00:00Z', end: '2024-01-14T09:30:00Z' }),
+      slot: [{ reference: 'Slot/old-slot' }],
+    });
+    const request = createAppointment({
+      status: 'pending',
+      meta: { tag: [{ system: BOOKING_SYSTEM, code: 'patient-booking' }] },
+      extension: [{ url: `${BOOKING_SYSTEM}/replaces`, valueReference: { reference: `Appointment/${old.id}` } }],
+    });
+    const onChange = vi.fn();
+    const notify = vi.spyOn(medplum, 'notifyResourceModified');
+    const post = vi.fn(async (url: string | URL) =>
+      url.toString().includes('$confirm')
+        ? {
+            resourceType: 'Bundle',
+            type: 'transaction-response',
+            entry: [{ resource: { ...request, status: 'booked' } }],
+          }
+        : { ...request, status: 'cancelled' }
+    );
+    medplum.post = post as never;
+    await act(async () => {
+      render(<AppointmentDetails appointment={request} onChange={onChange} />, {
+        wrapper: ({ children }) => (
+          <MemoryRouter>
+            <MedplumProvider medplum={medplum}>
+              <MantineProvider>{children}</MantineProvider>
+            </MedplumProvider>
+          </MemoryRouter>
+        ),
+      });
+    });
+
+    expect(await screen.findByText('Bệnh nhân xin đổi lịch')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Đề xuất giờ khác' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Duyệt đổi lịch' }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ status: 'booked' })));
+    expect(post.mock.calls[0][0].toString()).toContain('Appointment/appointment-1/$confirm');
+    // The old visit was cancelled on the server: other views are told to refresh it
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'Appointment', id: old.id }));
+    expect(notify).toHaveBeenCalledWith({ resourceType: 'Slot', operation: 'delete', id: 'old-slot' });
+
+    await user.click(screen.getByRole('button', { name: 'Từ chối đổi lịch' }));
+    await user.type(await screen.findByLabelText(/Lý do/), 'Kín lịch');
+    await user.click(screen.getByRole('button', { name: 'Từ chối' }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('booking/appointment-1/decline-reschedule', { reason: 'Kín lịch' })
+    );
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'cancelled' })));
   });
 });

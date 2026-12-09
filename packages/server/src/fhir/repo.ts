@@ -65,6 +65,7 @@ import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import type { QueryResult, QueryResultRow } from 'pg';
+import { applyPersonalTimeRules } from '../booking/personalTime';
 import { getConfig } from '../config/loader';
 import { syntheticR4Project } from '../constants';
 import { AuthenticatedRequestContext, tryGetRequestContext } from '../context';
@@ -1034,6 +1035,7 @@ export class Repository extends FhirRepository implements Disposable {
 
     const result = { ...updated, meta: resultMeta };
     await applyPrimaryDoctorRules(this, existing, result);
+    applyPersonalTimeRules(this, existing, result);
 
     const projectId = this.getProjectId(existing, updated);
     if (projectId) {

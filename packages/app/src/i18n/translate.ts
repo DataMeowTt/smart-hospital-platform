@@ -101,7 +101,16 @@ export function translate(text: string): string {
   return (/^\s+/.exec(text)?.[0] ?? '') + result + (/\s+$/.exec(text)?.[0] ?? '');
 }
 
+// Wording that depends on the page, keyed by the first part of the path
+const PAGE_TEXT: Record<string, Record<string, string>> = {
+  MedicationRequest: { requester: 'Bác sĩ kê thuốc' },
+};
+
 function translateCore(core: string): string | undefined {
+  const page = PAGE_TEXT[window.location.pathname.split('/')[1]]?.[core.toLowerCase()];
+  if (page !== undefined) {
+    return page;
+  }
   const exact = dictionary.get(core.toLowerCase());
   if (exact !== undefined) {
     return exact;

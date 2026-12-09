@@ -86,7 +86,7 @@ export function getDefaultFields(resourceType: string): string[] {
       fields.push('subject');
       break;
     case 'MedicationRequest':
-      fields.push('subject', 'medication[x]', 'status');
+      fields.push('subject', 'medication[x]', 'requester', 'status');
       break;
     case 'Schedule':
       fields.push('actor');

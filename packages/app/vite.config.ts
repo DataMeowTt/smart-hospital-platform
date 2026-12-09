@@ -43,6 +43,7 @@ export default defineConfig({
       '@medplum/core': path.resolve(import.meta.dirname, '../core/src'),
       '@medplum/react': path.resolve(import.meta.dirname, '../react/src'),
       '@medplum/react-hooks': path.resolve(import.meta.dirname, '../react-hooks/src'),
+      '@medplum/react-scheduling': path.resolve(import.meta.dirname, '../react-scheduling/src'),
     },
   },
 });

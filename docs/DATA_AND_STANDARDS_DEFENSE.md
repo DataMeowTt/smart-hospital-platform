@@ -32,7 +32,7 @@ Mọi số liệu, đường dẫn file và API dưới đây đều được ki
 | Ứng dụng bác sĩ | React 19, Mantine, Vite | Lịch khám, hồ sơ bệnh nhân, chẩn đoán ICD-10, kê đơn, AI Spaces | http://localhost:3002 |
 | Trang quản trị | React | Xem và quản lý mọi tài nguyên FHIR, phân quyền, project | http://localhost:3000 |
 | API server / FHIR server | Node.js, Express, TypeScript | REST API FHIR R4, xác thực OAuth2, phân quyền, kiểm tra hợp lệ, các API nghiệp vụ (`/booking`, `/consent`) | http://localhost:8103 |
-| PostgreSQL 16 | | Lưu mỗi tài nguyên dưới dạng JSON, kèm các cột chỉ mục tìm kiếm và bảng lịch sử | cổng 5433 |
+| PostgreSQL 16 | | Lưu mỗi tài nguyên dưới dạng JSON, kèm các cột chỉ mục tìm kiếm và bảng lịch sử | cổng 5432 |
 | Redis 7 + BullMQ | | Hàng đợi và tác vụ nền: tự hủy lịch quá hạn, nhắc lịch, subscription | cổng 6379 |
 | Phân hệ AI (AI Spaces) | Gọi tool có kiểm soát + LLM tương thích OpenAI | Bác sĩ hỏi đáp trên hồ sơ, AI chỉ đề xuất, bác sĩ duyệt mới thực hiện | trong app bác sĩ |
 | Giám sát | OpenTelemetry, Prometheus, Grafana | Metrics và cảnh báo | `deploy/observability` |
@@ -134,6 +134,7 @@ Ví dụ xuyên suốt: bác sĩ ghi chẩn đoán "I10 – Bệnh tăng huyết
 | HL7 v2 | `packages/core/src/hl7.ts` (parser), `packages/hl7` (MLLP), `packages/agent` (agent đặt tại viện), `packages/server/src/hl7` (HL7 qua HTTP) | |
 | C-CDA | `packages/ccda` | Chuyển C-CDA ⇄ FHIR |
 | Dữ liệu giả lập | `scripts/synthea` | `generate.sh`, `import-synthea.mjs`, `setup-demo-accounts.mjs` |
+| Project demo | `scripts/demo` | `setup.sh` (dựng project "My Smart Hospital" một lệnh), `snapshot.json`, `export-snapshot.mts`, `restore-snapshot.mts`, `finalize-synthea.mts` |
 | ICD-10 tiếng Việt | `scripts/terminology` | `icd10-vn.json` (89 mã), `icd10-xlsx-to-json.py`, `load-icd10-vn.mjs` |
 | Kiểm thử | `packages/*/src/**/*.test.ts`, `packages/e2e`, `scripts/booking/verify-booking-local.mjs` | |
 | Triển khai | `docker-compose.yml`, `deploy/spaces`, `deploy/observability` | |
@@ -155,9 +156,11 @@ Quy trình trong repo:
 | Bước | Lệnh | Việc làm |
 | --- | --- | --- |
 | 1. Sinh | `scripts/synthea/generate.sh 300` | Tải Synthea v3.3.0 (kiểm tra mã băm SHA-256), sinh 300 bệnh nhân còn sống, 10 năm lịch sử, seed cố định `20261209`. Cùng seed thì cả nhóm ra **đúng cùng một bộ dữ liệu** |
-| 2. Nạp | `node scripts/synthea/import-synthea.mjs --create-project` | Việt hóa phần hành chính rồi nạp vào project "Smart Hospital Demo" bằng các giao dịch FHIR |
+| 2. Nạp | `node scripts/synthea/import-synthea.mjs --project <id>` | Việt hóa phần hành chính rồi nạp vào project "My Smart Hospital" bằng các giao dịch FHIR |
 | 3. ICD-10 | `node scripts/terminology/load-icd10-vn.mjs --project <id>` | Nạp danh mục ICD-10 tiếng Việt |
-| 4. Tài khoản demo | `node scripts/synthea/setup-demo-accounts.mjs --project <id>` | Tạo AccessPolicy bệnh nhân, mở đăng ký, tạo tài khoản bác sĩ và bệnh nhân mẫu |
+| 4. Bác sĩ chính | `npx tsx ../../scripts/demo/finalize-synthea.mts` (trong `packages/server`) | Gán bác sĩ chính cho từng bệnh nhân Synthea; ẩn bác sĩ giả lập khỏi danh sách chọn |
+
+Cả 4 bước, cùng với việc dựng project "My Smart Hospital" (bác sĩ, bệnh nhân có tài khoản, lịch khám, chat, phiếu hỏi) từ `scripts/demo/snapshot.json`, chạy bằng một lệnh: `scripts/demo/setup.sh`. Xem [scripts/demo/README.md](../scripts/demo/README.md).
 
 Script nạp xử lý dữ liệu trước khi ghi:
 
@@ -168,7 +171,7 @@ Script nạp xử lý dữ liệu trước khi ghi:
 - **Mỗi bệnh nhân có 2 Consent** (khám chữa bệnh, trợ lý AI), cùng cấu trúc với Consent bệnh nhân thật tạo qua app.
 - **Chạy lại an toàn:** bệnh nhân đã nạp xong thì bỏ qua, bệnh nhân nạp dở thì dọn sạch rồi nạp lại.
 
-**Số liệu thực tế trong database demo** (project "Smart Hospital Demo", đếm trực tiếp bằng SQL ngày 09/12/2026):
+**Số liệu thực tế trong database demo** (đếm trực tiếp bằng SQL ngày 09/12/2026; nay nằm trong project "My Smart Hospital", số liệu chênh nhẹ giữa các lần sinh):
 
 | Tài nguyên FHIR | Ý nghĩa | Số bản ghi |
 | --- | --- | ---: |
@@ -393,7 +396,7 @@ Ví dụ: kết quả `$expand` khi gõ "tang huyet ap" (chạy thật trên má
 
 **Ngăn bệnh nhân** là khái niệm của FHIR: tập hợp mọi tài nguyên thuộc về một bệnh nhân (lượt khám, chẩn đoán, xét nghiệm, đơn thuốc…). Server tự tính và lưu ngăn của từng tài nguyên vào cột `compartments` trong PostgreSQL.
 
-**AccessPolicy** là tài nguyên mô tả "người này được làm gì với loại dữ liệu nào". Chính sách cho bệnh nhân trong project demo, tên "Bệnh nhân - chỉ hồ sơ của chính mình" (tạo bởi `scripts/synthea/setup-demo-accounts.mjs`):
+**AccessPolicy** là tài nguyên mô tả "người này được làm gì với loại dữ liệu nào". Chính sách cho bệnh nhân trong project "My Smart Hospital" là "Default Patient Access Policy" (26 loại tài nguyên, cùng nguyên tắc ngăn `%patient`). Ví dụ dưới đây là chính sách mẫu do `scripts/synthea/setup-demo-accounts.mjs` tạo, minh họa cùng cách làm:
 
 ```json
 {
@@ -743,12 +746,12 @@ Câu này nên trả lời **thẳng thắn**, hội đồng đánh giá cao vi�
 
 ## Phần 6. Cheat-sheet khi demo
 
-> **Lưu ý:** các mã `id` dưới đây là của máy demo đã nạp dữ liệu ngày 09/12/2026. Máy khác chạy lại script sẽ có `id` khác, nhưng tên và nội dung giống hệt. Lấy `id` của máy mình bằng output của `setup-demo-accounts.mjs`.
+> **Lưu ý:** các mã `id` dưới đây là của máy demo đã nạp dữ liệu ngày 09/12/2026. Máy khác chạy lại script sẽ có `id` khác, nhưng tên và nội dung giống hệt. Riêng project "My Smart Hospital" giữ nguyên `id` `5a11967b-0147-4f46-b0f0-73fdbd96f1ba` trên mọi máy chạy `scripts/demo/setup.sh`.
 
 ### 6.1. Chuẩn bị trước buổi bảo vệ (khoảng 5 phút)
 
 ```sh
-docker compose up -d                          # PostgreSQL 5433, Redis 6379
+docker compose up -d                          # PostgreSQL 5432, Redis 6379
 cd packages/server && npm run dev             # API server 8103, đã bật ghi AuditEvent
 cd apps/patient && npm run dev                # 3001
 cd apps/doctor  && npm run dev                # 3002
@@ -756,32 +759,33 @@ cd packages/app && npm run dev                # 3000 (trang quản trị)
 ```
 
 - Trong `.env` của `apps/patient` và `apps/doctor`, đặt `MEDPLUM_BASE_URL=http://localhost:8103/`.
-- Với `apps/patient`, thêm `MEDPLUM_PROJECT_ID=74ee707a-f097-415e-a1ed-8e0166f15495`, tức project demo, để đăng ký mới vào đúng project.
+- Với `apps/patient`, thêm `MEDPLUM_PROJECT_ID=5a11967b-0147-4f46-b0f0-73fdbd96f1ba`, tức project "My Smart Hospital", để đăng nhập và đăng ký mới vào đúng project.
 - **Tập dượt trước** luồng đăng ký mới trên máy demo, vì đăng ký có bước reCAPTCHA. Nếu reCAPTCHA không chạy trên localhost, demo Consent bằng tài khoản bệnh nhân mẫu ở trang *Quyền riêng tư* (mục 6.3).
 
 ### 6.2. Tài khoản mẫu
 
 | Vai trò | Email | Mật khẩu | Ghi chú |
 | --- | --- | --- | --- |
-| Bác sĩ (quản trị project demo) | `bacsi.demo@example.com` | `SmartHospital@2026` | Đăng nhập app bác sĩ (3002) và trang quản trị (3000) |
-| Bệnh nhân mẫu | `benhnhan.demo@example.com` | `SmartHospital@2026` | Gắn với bệnh nhân giả lập **Huỳnh Ngọc Châu** (sinh 1972, Thanh Hóa): 73 lượt khám, 315 kết quả xét nghiệm, 40 chẩn đoán, 12 đơn thuốc |
+| Quản trị project | `quantri@example.com` | `Demo-CS4-2026` | Trang quản trị (3000) và app bác sĩ (3002) |
+| Bác sĩ | `ngoc.phan@example.com` (và 11 bác sĩ khác) | `Demo-CS4-2026` | App bác sĩ (3002). Ngọc có bệnh nhân Synthea **Phạm Trọng Vinh** (sinh 1984): hơn 400 lượt khám trong 10 năm |
+| Bệnh nhân | `benhnhan01@example.com` … `benhnhan35@example.com` | `Demo-CS4-2026` | App bệnh nhân (3001): lịch hẹn, chat với bác sĩ chính, phiếu hỏi |
 | Super admin | `admin@example.com` | `medplum_admin` | Quản trị toàn hệ thống. Chỉ dùng khi cần |
 
-Mật khẩu chỉ dùng cho máy demo local. Đổi bằng biến `DEMO_PASSWORD` khi chạy `setup-demo-accounts.mjs`.
+Danh sách đủ tài khoản: [scripts/demo/README.md](../scripts/demo/README.md). Mật khẩu chỉ dùng cho máy demo local; đổi bằng biến `DEMO_PASSWORD` khi chạy `scripts/demo/setup.sh`.
 
 ### 6.3. "Chỉ cho tôi xem…" — mở trong 10 giây
 
 | Thầy yêu cầu | Mở ở đâu |
 | --- | --- |
 | **Màn hình đồng ý khi đăng ký** | http://localhost:3001/register → bước 1/2: hai hộp kiểm, mục khám chữa bệnh "Bắt buộc", mục AI "Không bắt buộc" |
-| **Bệnh nhân rút lại đồng ý AI** | Đăng nhập bệnh nhân mẫu ở :3001 → *Tài khoản → Quyền riêng tư* → tắt "trợ lý AI" |
-| **AI bị chặn khi chưa đồng ý** | Sau bước trên, ở app bác sĩ :3002 → *Spaces* → hỏi AI về bệnh nhân Huỳnh Ngọc Châu → AI báo bệnh nhân chưa đồng ý (cần cấu hình khóa LLM cho project). Bật lại đồng ý sau khi demo |
+| **Bệnh nhân rút lại đồng ý AI** | Đăng nhập `benhnhan10@example.com` (Phạm Thế Hiển, bác sĩ chính là Ngọc) ở :3001 → *Tài khoản → Quyền riêng tư* → tắt "trợ lý AI" |
+| **AI bị chặn khi chưa đồng ý** | Sau bước trên, ở app bác sĩ :3002 → *Spaces* → đăng nhập Ngọc, hỏi AI về bệnh nhân Phạm Thế Hiển → AI báo bệnh nhân chưa đồng ý (cần cấu hình khóa LLM cho project). Bật lại đồng ý sau khi demo |
 | **Consent lưu trong hệ thống** | Trang quản trị :3000 → `Consent` → lọc theo bệnh nhân → tab **JSON** (xem `provision.type`, `sourceAttachment` chứa nguyên văn điều khoản) → tab **History** |
 | **Mã ICD-10 tiếng Việt** | App bác sĩ → mở hồ sơ bệnh nhân → thêm chẩn đoán → gõ `tang huyet ap` hoặc `J02` |
 | **Danh mục ICD-10 trong database** | Trang quản trị → `CodeSystem` → mục có URL `http://hl7.org/fhir/sid/icd-10` (89 mã) |
-| **Dữ liệu Synthea, số lượng** | Trang quản trị → `Patient` (300), `Encounter` (16.705)… hoặc dùng API ở mục 6.4 |
-| **Hồ sơ 10 năm của một bệnh nhân** | App bác sĩ → `Patient` → Huỳnh Ngọc Châu → các tab lượt khám, xét nghiệm, thuốc |
-| **Phân quyền bệnh nhân** | Trang quản trị → `AccessPolicy` → "Bệnh nhân - chỉ hồ sơ của chính mình" |
+| **Dữ liệu Synthea, số lượng** | Trang quản trị → lọc `Patient` theo tag `synthea` (300), `Encounter` (khoảng 21.000)… hoặc dùng API ở mục 6.4 |
+| **Hồ sơ 10 năm của một bệnh nhân** | App bác sĩ (đăng nhập Ngọc) → `Patient` → Phạm Trọng Vinh → các tab lượt khám, xét nghiệm, thuốc |
+| **Phân quyền bệnh nhân** | Trang quản trị → `AccessPolicy` → "Default Patient Access Policy" |
 | **AuditEvent** | Terminal đang chạy server: tìm dòng có `"resourceType":"AuditEvent"`. AuditEvent tự hủy lịch: trang quản trị (super admin) → `AuditEvent` |
 | **Lịch sử chỉnh sửa** | Trang quản trị → mở bất kỳ `Condition` / `Consent` → tab **History** |
 | **Code chống trùng lịch** | `packages/server/src/booking/create.ts`, tìm `serializable: true` |
@@ -820,9 +824,9 @@ docker compose exec postgres psql -U medplum -d medplum
 
 ```sql
 -- Số bản ghi giả lập theo loại (project demo)
-SELECT 'Patient' t, count(*) FROM "Patient" WHERE "projectId"='74ee707a-f097-415e-a1ed-8e0166f15495' AND NOT deleted
-UNION ALL SELECT 'Encounter', count(*) FROM "Encounter" WHERE "projectId"='74ee707a-f097-415e-a1ed-8e0166f15495' AND NOT deleted
-UNION ALL SELECT 'Observation', count(*) FROM "Observation" WHERE "projectId"='74ee707a-f097-415e-a1ed-8e0166f15495' AND NOT deleted;
+SELECT 'Patient' t, count(*) FROM "Patient" WHERE "projectId"='5a11967b-0147-4f46-b0f0-73fdbd96f1ba' AND NOT deleted
+UNION ALL SELECT 'Encounter', count(*) FROM "Encounter" WHERE "projectId"='5a11967b-0147-4f46-b0f0-73fdbd96f1ba' AND NOT deleted
+UNION ALL SELECT 'Observation', count(*) FROM "Observation" WHERE "projectId"='5a11967b-0147-4f46-b0f0-73fdbd96f1ba' AND NOT deleted;
 
 -- Một Consent dạng JSON: tài nguyên lưu nguyên văn trong cột content
 SELECT content FROM "Consent" WHERE NOT deleted LIMIT 1;
@@ -831,7 +835,7 @@ SELECT content FROM "Consent" WHERE NOT deleted LIMIT 1;
 SELECT id, count(*) AS versions FROM "Consent_History" GROUP BY id LIMIT 5;
 
 -- Danh mục ICD-10 tiếng Việt
-SELECT content::jsonb->'concept'->0 FROM "CodeSystem" WHERE content::jsonb->>'url'='http://hl7.org/fhir/sid/icd-10' AND "projectId"='74ee707a-f097-415e-a1ed-8e0166f15495';
+SELECT content::jsonb->'concept'->0 FROM "CodeSystem" WHERE content::jsonb->>'url'='http://hl7.org/fhir/sid/icd-10' AND "projectId"='5a11967b-0147-4f46-b0f0-73fdbd96f1ba';
 ```
 
 Điểm nên nói khi mở database: mỗi tài nguyên là **một dòng**. Cột `content` giữ nguyên JSON FHIR. Các cột còn lại (`patient`, `code`, `date`, `compartments`…) là **chỉ mục tìm kiếm** được tính tự động. Bảng `..._History` giữ mọi phiên bản.

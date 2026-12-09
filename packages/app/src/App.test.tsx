@@ -43,7 +43,8 @@ describe('App', () => {
     const user = await setup();
     await openNav(user);
 
-    expect(screen.getByText('Bệnh nhân')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Trang chủ' })).toBeInTheDocument();
+    expect(screen.getAllByText('Bệnh nhân').length).toBeGreaterThan(0);
     expect(screen.getByText('Bảo mật')).toBeInTheDocument();
     expect(screen.queryByText('Batch')).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Resource Type')).not.toBeInTheDocument();

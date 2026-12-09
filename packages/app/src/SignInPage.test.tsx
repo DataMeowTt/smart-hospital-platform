@@ -64,7 +64,7 @@ describe('SignInPage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
     });
 
-    expect(await screen.findByTestId('search-control')).toBeInTheDocument();
+    expect(await screen.findByText('Trang quản trị bệnh viện')).toBeInTheDocument();
   });
 
   test('Forgot password', async () => {
@@ -142,7 +142,7 @@ describe('SignInPage', () => {
     });
 
     // should redirect to the homepage
-    expect(await screen.findByTestId('search-control')).toBeInTheDocument();
+    expect(await screen.findByText('Trang quản trị bệnh viện')).toBeInTheDocument();
   });
 
   test('Does NOT automatically redirect to next if logged in and next NOT present', async () => {
@@ -161,6 +161,6 @@ describe('SignInPage', () => {
     setup('/signin?next=https%3A%2F%2Fevil.com', new MockClient({ profile: DrAliceSmith }));
 
     // should redirect to the homepage
-    expect(await screen.findByTestId('search-control')).toBeInTheDocument();
+    expect(await screen.findByText('Trang quản trị bệnh viện')).toBeInTheDocument();
   });
 });

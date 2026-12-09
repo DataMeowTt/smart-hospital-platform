@@ -32,6 +32,10 @@ data "aws_caller_identity" "current" {}
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
+  github_sub_prefixes = compact([
+    "repo:${var.github_repository}",
+    var.github_oidc_subject_prefix,
+  ])
 }
 
 # ---------------------------------------------------------------------------
@@ -248,14 +252,17 @@ data "aws_iam_policy_document" "github_assume" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Chỉ nhánh main và các job gắn GitHub Environment "aws" của đúng repo
+    # Chỉ nhánh main và các job gắn GitHub Environment "aws" của đúng repo.
+    # Repo mới của GitHub dùng subject bất biến (có ID chủ repo và ID repo), repo cũ dùng tên.
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_repository}:ref:refs/heads/main",
-        "repo:${var.github_repository}:environment:aws",
-      ]
+      values = flatten([
+        for prefix in local.github_sub_prefixes : [
+          "${prefix}:ref:refs/heads/main",
+          "${prefix}:environment:aws",
+        ]
+      ])
     }
   }
 }

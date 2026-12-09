@@ -25,3 +25,12 @@ variable "github_repository" {
   type        = string
   default     = ""
 }
+
+variable "github_oidc_subject_prefix" {
+  description = <<-EOT
+    Prefix subject bất biến mà GitHub gửi cho repo, dạng repo:<owner>@<owner_id>/<repo>@<repo_id>.
+    Xem bằng: gh api repos/<owner>/<repo>/actions/oidc/customization/sub (trường sub_claim_prefix).
+  EOT
+  type        = string
+  default     = ""
+}

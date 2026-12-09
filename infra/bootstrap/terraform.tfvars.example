@@ -1,3 +1,5 @@
 alert_email       = "ban@example.com"
 github_repository = "DataMeowTt/smart-hospital-platform"
+# Lấy từ: gh api repos/<owner>/<repo>/actions/oidc/customization/sub (sub_claim_prefix)
+# github_oidc_subject_prefix = "repo:<owner>@<owner_id>/<repo>@<repo_id>"
 # monthly_budget_usd = 10

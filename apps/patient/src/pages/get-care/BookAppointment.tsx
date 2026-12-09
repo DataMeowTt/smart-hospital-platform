@@ -10,8 +10,10 @@ import { IconCalendarPlus, IconCircleCheck } from '@tabler/icons-react';
 import cx from 'clsx';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { PageBanner } from '../../components/PageBanner';
+import type { BookingSettings } from '../../utils/booking';
+import { getBookingSettings } from '../../utils/booking';
 import { formatClinicDay, formatClinicTime } from '../../utils/clinicTime';
 import { showErrorNotification } from '../../utils/notifications';
 import { getPrimaryDoctorStatus } from '../../utils/primaryDoctor';
@@ -23,11 +25,13 @@ interface Options {
   readonly services: WithId<HealthcareService>[];
   readonly schedules: WithId<Schedule>[];
   readonly primaryDoctor?: string;
+  readonly settings: BookingSettings;
 }
 
 export function BookAppointment(): JSX.Element {
   const medplum = useMedplum();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [options, setOptions] = useState<Options>();
   const [error, setError] = useState<unknown>();
   const [service, setService] = useState<WithId<HealthcareService>>();
@@ -44,24 +48,29 @@ export function BookAppointment(): JSX.Element {
       medplum.searchResources('HealthcareService', 'active:not=false&_sort=name&_count=100'),
       medplum.searchResources('Schedule', 'active:not=false&_count=1000'),
       getPrimaryDoctorStatus(medplum),
+      getBookingSettings(medplum),
     ])
-      .then(([services, schedules, status]) => {
+      .then(([services, schedules, status, settings]) => {
         const primaryDoctor = status.doctor?.reference;
-        setOptions({ services, schedules, primaryDoctor });
-        setScheduleId(schedules.find((s) => s.actor[0].reference === primaryDoctor)?.id ?? null);
+        // "Đặt lại" links name the doctor and service of a cancelled booking
+        const doctor = searchParams.get('doctor') ?? primaryDoctor;
+        setOptions({ services, schedules, primaryDoctor, settings });
+        setService(services.find((s) => s.id === searchParams.get('service')));
+        setScheduleId(schedules.find((s) => s.actor[0].reference === doctor)?.id ?? null);
       })
       .catch(setError);
-  }, [medplum]);
+  }, [medplum, searchParams]);
 
   useEffect(() => {
     setTimes(undefined);
     setDay(undefined);
     setTime(undefined);
-    if (!service || !scheduleId) {
+    if (!service || !scheduleId || !options) {
       return undefined;
     }
     let active = true;
-    const now = Date.now();
+    // Times closer than the minimum lead time cannot be booked
+    const now = Date.now() + options.settings.minLeadMinutes * 60 * 1000;
     const url = medplum.fhirUrl('Appointment', '$find');
     url.searchParams.set('start', new Date(now).toISOString());
     url.searchParams.set('end', new Date(now + DAYS_AHEAD * 24 * 3600 * 1000).toISOString());
@@ -86,7 +95,7 @@ export function BookAppointment(): JSX.Element {
     return () => {
       active = false;
     };
-  }, [medplum, service, scheduleId, timesKey]);
+  }, [medplum, service, scheduleId, timesKey, options]);
 
   async function book(): Promise<void> {
     setSaving(true);
@@ -96,7 +105,7 @@ export function BookAppointment(): JSX.Element {
       showNotification({
         icon: <IconCircleCheck />,
         title: 'Đã gửi yêu cầu đặt lịch',
-        message: 'Giờ này đã được giữ cho bạn. Vui lòng chờ bác sĩ xác nhận.',
+        message: `Giờ này đã được giữ cho bạn. Bác sĩ sẽ xác nhận trong vòng ${options?.settings.confirmTimeoutMinutes} phút.`,
       });
       navigate('/get-care/appointments')?.catch(console.error);
       window.scrollTo(0, 0);
@@ -140,7 +149,7 @@ export function BookAppointment(): JSX.Element {
       <PageBanner
         icon={IconCalendarPlus}
         title="Đặt lịch khám"
-        description={`Chọn giờ trống trong ${DAYS_AHEAD} ngày tới. Bác sĩ sẽ xác nhận lịch của bạn.`}
+        description={`Chọn giờ trống trong ${DAYS_AHEAD} ngày tới, trước giờ khám ít nhất ${options.settings.minLeadMinutes} phút. Bác sĩ sẽ xác nhận lịch của bạn.`}
       />
       {options.services.length === 0 ? (
         <Text>Phòng khám chưa mở lịch. Vui lòng quay lại sau.</Text>
@@ -248,6 +257,11 @@ export function BookAppointment(): JSX.Element {
                   <b>{service?.name}</b> với bác sĩ <b>{doctor}</b>
                   <br />
                   {formatClinicTime(time)}, {day}
+                  <br />
+                  <Text component="span" size="sm" c="dimmed">
+                    Nếu bác sĩ chưa xác nhận trong {options.settings.confirmTimeoutMinutes} phút, lịch sẽ tự hủy để
+                    nhường giờ cho người khác.
+                  </Text>
                 </span>
                 <Button type="submit" size="lg" color="yellow.4" c="#0b3b36" loading={saving} disabled={!reason.trim()}>
                   Gửi yêu cầu

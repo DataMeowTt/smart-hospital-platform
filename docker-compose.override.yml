@@ -1,4 +1,6 @@
-# Local settings: keep the existing data volume, and use port 5433 because Homebrew Postgres uses 5432.
+# Local settings: keep the existing data volume, and use port 5433 because a Postgres installed on the host
+# often uses 5432. packages/server/medplum.config.json and test.config.json point to 5433;
+# tests and migrations also accept POSTGRES_HOST / POSTGRES_PORT.
 name: smart-hospital-platform
 services:
   postgres:

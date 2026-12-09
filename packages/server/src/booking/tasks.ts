@@ -4,13 +4,12 @@ import type { WithId } from '@medplum/core';
 import { createReference, getReferenceString, Operator } from '@medplum/core';
 import type { Appointment, Practitioner, Reference, Task } from '@medplum/fhirtypes';
 import type { Repository, SystemRepository } from '../fhir/repo';
+import { BOOKING_SYSTEM, CONFIRM_CODE, getExpiresAt } from './constants';
 
-const BOOKING_TASK_SYSTEM = 'https://foomedical.example.com/booking';
-const CONFIRM_CODE = 'confirm-appointment';
-const CLOSED_STATUSES = ['completed', 'cancelled'];
+const CLOSED_STATUSES = ['completed', 'cancelled', 'rejected', 'failed'];
 
 /**
- * Gives each doctor of a pending appointment a task to confirm it.
+ * Gives each doctor of a pending appointment a task to confirm it, due when the appointment expires.
  * @param systemRepo - The repository, inside the transaction that creates the appointment.
  * @param appointment - The pending appointment.
  */
@@ -20,6 +19,7 @@ export async function createBookingTasks(
 ): Promise<void> {
   const actors = appointment.participant.map((p) => p.actor);
   const patient = actors.find((a) => a?.reference?.startsWith('Patient/'));
+  const due = getExpiresAt(appointment)?.toISOString() ?? appointment.start;
   for (const doctor of actors.filter((a) => a?.reference?.startsWith('Practitioner/'))) {
     await systemRepo.createResource<Task>({
       resourceType: 'Task',
@@ -27,13 +27,14 @@ export async function createBookingTasks(
       status: 'requested',
       intent: 'order',
       priority: 'routine',
-      code: { coding: [{ system: BOOKING_TASK_SYSTEM, code: CONFIRM_CODE }], text: 'Xác nhận lịch hẹn' },
+      code: { coding: [{ system: BOOKING_SYSTEM, code: CONFIRM_CODE }], text: 'Xác nhận lịch hẹn' },
+      description: 'Lịch hẹn tự hủy nếu chưa được xác nhận trước hạn.',
       focus: createReference(appointment),
       for: patient,
       requester: patient as Task['requester'],
       owner: doctor as Reference<Practitioner>,
       authoredOn: new Date().toISOString(),
-      restriction: { period: { end: appointment.start } },
+      restriction: { period: { end: due } },
     });
   }
 }
@@ -55,12 +56,17 @@ export async function closeBookingTasks(
     resourceType: 'Task',
     filters: [
       { code: 'focus', operator: Operator.EQUALS, value: getReferenceString(appointment) },
-      { code: 'code', operator: Operator.EQUALS, value: `${BOOKING_TASK_SYSTEM}|${CONFIRM_CODE}` },
+      { code: 'code', operator: Operator.EQUALS, value: `${BOOKING_SYSTEM}|${CONFIRM_CODE}` },
     ],
   });
   for (const task of tasks) {
     if (!CLOSED_STATUSES.includes(task.status)) {
-      await systemRepo.updateResource<Task>({ ...task, status });
+      await systemRepo.updateResource<Task>({
+        ...task,
+        status,
+        ...(status === 'cancelled' && appointment.cancelationReason && { statusReason: appointment.cancelationReason }),
+        lastModified: new Date().toISOString(),
+      });
     }
   }
 }

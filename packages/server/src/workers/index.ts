@@ -5,6 +5,7 @@ import type { Resource } from '@medplum/fhirtypes';
 import type { MedplumServerConfig, WorkerName } from '../config/types';
 import { getLogger, globalLogger } from '../logger';
 import { initBatchWorker } from './batch';
+import { initBookingWorker } from './booking';
 import { initCronWorker } from './cron';
 import { initDicomWorker } from './dicom';
 import { addDispatchJobs, initDispatchWorker } from './dispatch';
@@ -28,6 +29,7 @@ const workerDefs: { name: WorkerName; init: WorkerInitializer }[] = [
   { name: 'set-accounts', init: initSetAccountsWorker },
   { name: 'lambda-cleaner', init: initLambdaCleanerWorker },
   { name: 'dicom', init: initDicomWorker },
+  { name: 'booking', init: initBookingWorker },
 ];
 
 /**

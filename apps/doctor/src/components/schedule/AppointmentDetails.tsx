@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
-import { Button, Divider, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
+import { Alert, Button, Divider, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
 import type { WithId } from '@medplum/core';
 import {
   createReference,
@@ -28,14 +28,22 @@ import {
   useMedplum,
 } from '@medplum/react';
 import { useSearchOne } from '@medplum/react-hooks';
-import { IconFileCheck, IconNotes, IconTrash } from '@tabler/icons-react';
+import { IconCalendarRepeat, IconClockHour4, IconFileCheck, IconNotes, IconTrash } from '@tabler/icons-react';
 import type { JSX } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import {
+  formatMinutesLeft,
+  getConfirmDeadline,
+  getMinutesLeft,
+  isPatientBooking,
+  URGENT_MINUTES,
+} from '../../utils/booking';
 import { encounterUrl } from '../../utils/encounter';
 import { showErrorNotification } from '../../utils/notifications';
 import classes from './AppointmentDetails.module.css';
 import { CreateEncounterForm } from './CreateEncounterForm';
+import { ProposeTimesModal } from './ProposeTimesModal';
 
 // Medplum `serviceType` values may include an extension linking to a
 // HealthcareService; if present, use that as our display name first.
@@ -48,6 +56,31 @@ function ServiceTypeDisplay(props: { value: CodeableConcept }): JSX.Element {
     return <>{ext.valueReference.display}</>;
   }
   return <CodeableConceptDisplay value={value} />;
+}
+
+/**
+ * Shows when a pending patient booking is cancelled automatically if nobody confirms it.
+ * @param props - The component props.
+ * @param props.deadline - The confirmation deadline.
+ * @returns The alert.
+ */
+function ConfirmDeadline(props: { readonly deadline: Date }): JSX.Element {
+  const { deadline } = props;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  const minutesLeft = getMinutesLeft(deadline, now);
+  return (
+    <Alert
+      color={minutesLeft < URGENT_MINUTES ? 'red' : 'yellow'}
+      icon={<IconClockHour4 size={16} />}
+      title="Bệnh nhân đang chờ xác nhận"
+    >
+      Tự hủy lúc {formatDateTime(deadline.toISOString())} ({formatMinutesLeft(minutesLeft)}) nếu chưa xác nhận.
+    </Alert>
+  );
 }
 
 type UpdateAppointmentFormProps = {
@@ -197,6 +230,10 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
     }
   }, [medplum, appointment, confirmable, onChange]);
 
+  const deadline = getConfirmDeadline(appointment);
+  const proposable = confirmable && isPatientBooking(appointment);
+  const [proposeOpened, setProposeOpened] = useState(false);
+
   const sortedParticipants = appointment.participant
     .map((participant) => {
       const actor = participant.actor;
@@ -216,6 +253,8 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
   return (
     <Stack gap="md" className={classes.AppointmentDetails}>
       <Divider />
+
+      {deadline && <ConfirmDeadline deadline={deadline} />}
 
       {!hasPatient && <UpdateAppointmentForm appointment={props.appointment} />}
 
@@ -300,6 +339,24 @@ export function AppointmentDetails(props: AppointmentDetailsProps): JSX.Element 
         >
           Confirm Appointment
         </Button>
+      )}
+      {proposable && (
+        <>
+          <Button
+            onClick={() => setProposeOpened(true)}
+            variant="outline"
+            color="orange"
+            leftSection={<IconCalendarRepeat size={16} />}
+          >
+            Đề xuất giờ khác
+          </Button>
+          <ProposeTimesModal
+            appointment={appointment}
+            opened={proposeOpened}
+            onClose={() => setProposeOpened(false)}
+            onProposed={(updated) => onChange?.(updated)}
+          />
+        </>
       )}
       <Tooltip label={cancelTooltip} disabled={!cancelTooltip}>
         <Button

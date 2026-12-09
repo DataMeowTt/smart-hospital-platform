@@ -3,6 +3,7 @@
 import { allOk, badRequest, extractServiceTypeReferences, flatMapFilter, OperationOutcomeError } from '@medplum/core';
 import type { FhirRequest, FhirResponse } from '@medplum/fhir-router';
 import type { Appointment, Slot } from '@medplum/fhirtypes';
+import { getBookingCancelMessage } from '../../booking/constants';
 import { closeBookingTasks } from '../../booking/tasks';
 import { getAuthenticatedContext } from '../../context';
 import { copyPaths, getPath, withPath, withPaths } from '../../util/withpath';
@@ -39,7 +40,9 @@ export async function appointmentConfirmHandler(req: FhirRequest): Promise<FhirR
       const appointment = await txRepo.readResource<Appointment>('Appointment', appointmentId);
       if (appointment.status !== 'pending' && appointment.status !== 'proposed') {
         throw new OperationOutcomeError(
-          badRequest(`Appointment cannot be confirmed in '${appointment.status}' status`)
+          badRequest(
+            getBookingCancelMessage(appointment) ?? `Appointment cannot be confirmed in '${appointment.status}' status`
+          )
         );
       }
 

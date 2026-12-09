@@ -422,7 +422,8 @@ export type WorkerName =
   | 'post-deploy-migration'
   | 'set-accounts'
   | 'lambda-cleaner'
-  | 'dicom';
+  | 'dicom'
+  | 'booking';
 
 export interface MedplumWorkersConfig {
   /**

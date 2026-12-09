@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 import { Group, Stack, Text } from '@mantine/core';
-import { formatDate, formatHumanName } from '@medplum/core';
+import { formatDate, formatDateTime, formatHumanName } from '@medplum/core';
 import type { Task } from '@medplum/fhirtypes';
 import { MedplumLink, StatusBadge, useResource } from '@medplum/react';
 import type { JSX } from 'react';
+import { isBookingTask } from '../../utils/booking';
 import classes from './TaskListItem.module.css';
 
 interface TaskListItemProps {
@@ -18,6 +19,8 @@ export function TaskListItem(props: TaskListItemProps): JSX.Element {
   const owner = useResource(task.owner);
   const taskFrom = task?.authoredOn ? `from ${formatDate(task?.authoredOn)}` : '';
   const taskUrl = getTaskUri(task);
+  // Booking confirmations expire within the hour, so the time matters as much as the date.
+  const formatDue = isBookingTask(task) ? formatDateTime : formatDate;
 
   return (
     <div className={classes.itemWrapper}>
@@ -31,7 +34,7 @@ export function TaskListItem(props: TaskListItemProps): JSX.Element {
               <StatusBadge status={task.status} variant="light" />
             </Group>
             <Stack gap={0} c="dimmed">
-              {task.restriction?.period && <Text fw={500}>Due {formatDate(task.restriction?.period?.end)}</Text>}
+              {task.restriction?.period && <Text fw={500}>Due {formatDue(task.restriction?.period?.end)}</Text>}
               {patient?.resourceType === 'Patient' && <Text>For: {formatHumanName(patient.name?.[0])}</Text>}
               {owner?.resourceType === 'Practitioner' && (
                 <Text size="sm">Assigned to {formatHumanName(owner.name?.[0])}</Text>

@@ -24,9 +24,11 @@ export async function main(): Promise<void> {
 
   indexStructureDefinitionsAndSearchParameters();
 
+  // Same database server as local development (see medplum.config.json and docker-compose.override.yml)
+  const localDatabase = JSON.parse(readFileSync(resolve('./medplum.config.json'), 'utf8')).database;
   const dbClient = new Client({
-    host: 'localhost',
-    port: 5432,
+    host: process.env['POSTGRES_HOST'] ?? localDatabase.host,
+    port: process.env['POSTGRES_PORT'] ? Number.parseInt(process.env['POSTGRES_PORT'], 10) : localDatabase.port,
     database: 'medplum',
     user: 'medplum',
     password: 'medplum',

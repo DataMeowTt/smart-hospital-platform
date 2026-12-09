@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import type { JSX } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { Router } from './Router';
+import { ConsentGate } from './components/ConsentGate';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Loading } from './components/Loading';
@@ -37,7 +38,9 @@ export function App(): JSX.Element | null {
       <AppShell.Main>
         <ErrorBoundary>
           <Suspense fallback={<Loading />}>
-            <Router />
+            <ConsentGate>
+              <Router />
+            </ConsentGate>
           </Suspense>
         </ErrorBoundary>
       </AppShell.Main>

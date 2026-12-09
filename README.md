@@ -17,6 +17,7 @@ Nền tảng số cho phòng khám và bệnh viện: bệnh nhân đặt lịch
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Chạy trên máy local](#chạy-trên-máy-local)
 - [Cấu hình đặt lịch](#cấu-hình-đặt-lịch)
+- [Dữ liệu và quyền riêng tư](#dữ-liệu-và-quyền-riêng-tư)
 - [Kiểm thử](#kiểm-thử)
 - [Triển khai và giám sát](#triển-khai-và-giám-sát)
 - [Giấy phép](#giấy-phép)
@@ -104,6 +105,7 @@ packages/
   server/          API server và worker nền
     src/booking/        Đặt lịch, tự hủy, đề xuất giờ, nhắc lịch
     src/primarydoctor/  Chọn và duyệt bác sĩ phụ trách
+    src/consent/        Đồng ý xử lý dữ liệu (Consent)
     src/fhir/operations/ Thao tác FHIR tùy biến ($find, $confirm, $cancel, AI Spaces...)
   app/             Trang quản trị
   core/            SDK client và tiện ích FHIR dùng chung
@@ -115,6 +117,8 @@ deploy/
   observability/   OpenTelemetry Collector, Prometheus, Grafana
 scripts/
   booking/         Kiểm tra end-to-end luồng đặt lịch
+  synthea/         Sinh và nạp dữ liệu bệnh nhân giả lập
+  terminology/     Nạp danh mục ICD-10 tiếng Việt
   spaces/          Cài đặt và kiểm tra AI Spaces
 ```
 
@@ -182,6 +186,61 @@ Giá trị ngoài giới hạn hoặc sai kiểu sẽ dùng mặc định. Ứng
 | `POST` | `/booking/proposals/:id/accept` | Bệnh nhân | Chọn một giờ: `{ start }` |
 | `POST` | `/booking/proposals/:id/decline` | Bệnh nhân | Từ chối đề xuất |
 | `GET` | `/booking/notifications` | Bệnh nhân | 20 thông báo mới nhất |
+
+## Dữ liệu và quyền riêng tư
+
+Tài liệu chuẩn bị phản biện về nguồn dữ liệu, chuẩn y tế và pháp lý: [docs/DATA_AND_STANDARDS_DEFENSE.md](docs/DATA_AND_STANDARDS_DEFENSE.md).
+
+Dự án không dùng dữ liệu của bệnh nhân thật. Hồ sơ sức khỏe là dữ liệu cá nhân nhạy cảm, nên mọi dữ liệu demo đều là dữ liệu giả lập và được gắn nhãn chuẩn `HTEST` (*test health data*) để luôn phân biệt và xóa được.
+
+**Dữ liệu giả lập quy mô lớn (Synthea).** [Synthea](https://github.com/synthetichealth/synthea) là công cụ mã nguồn mở sinh bệnh nhân giả lập theo chuẩn FHIR R4, mô phỏng diễn tiến bệnh qua nhiều năm.
+
+Dựng lại toàn bộ dữ liệu demo trên máy mới, khi API server đang chạy (cần Java 17+ và Python 3 có `openpyxl` nếu chuyển file ICD-10):
+
+```sh
+scripts/synthea/generate.sh 300                                # 1. sinh 300 bệnh nhân, 10 năm lịch sử (vài phút)
+node scripts/synthea/import-synthea.mjs --create-project       # 2. nạp vào project "Smart Hospital Demo" (khoảng 1 giờ)
+                                                               #    dòng "Project: ... (<projectId>)" in ra id của project
+node scripts/terminology/load-icd10-vn.mjs --project <projectId>   # 3. nạp danh mục ICD-10 tiếng Việt
+node scripts/synthea/setup-demo-accounts.mjs --project <projectId> # 4. AccessPolicy bệnh nhân, mở đăng ký, tài khoản demo
+```
+
+- Script đăng nhập bằng tài khoản super admin mặc định (`admin@example.com`). Muốn dùng tài khoản khác thì đặt biến `SYNTHEA_EMAIL`/`SYNTHEA_PASSWORD` và `TERMINOLOGY_EMAIL`/`TERMINOLOGY_PASSWORD`.
+- Nếu bị ngắt giữa chừng, chạy lại bước 2 với `--project <projectId>` thay cho `--create-project`. Script bỏ qua bệnh nhân đã nạp xong và nạp lại bệnh nhân đang dở.
+- Máy ít RAM thì thêm `--concurrency 1`.
+- Kết quả với cùng tham số mặc định: 300 bệnh nhân, khoảng 255.000 bản ghi (16.705 lượt khám, 148.476 kết quả xét nghiệm và chỉ số, 13.690 đơn thuốc, 10.750 chẩn đoán).
+
+Trước khi nạp, script Việt hóa phần nhân khẩu học:
+
+- Bệnh nhân và bác sĩ được đặt tên Việt, địa chỉ ở các tỉnh thành Việt Nam.
+- Cơ sở y tế đổi tên thành "Cơ sở y tế giả lập số N".
+- Bỏ định danh kiểu Mỹ (SSN, bằng lái, hộ chiếu), số điện thoại và email.
+
+Nội dung lâm sàng giữ nguyên: lượt khám, chẩn đoán, xét nghiệm, đơn thuốc, tiêm chủng, mã hóa theo SNOMED CT, LOINC, RxNorm và CVX. Cùng tham số (seed) thì luôn sinh ra cùng một bộ dữ liệu. Chạy lại script nạp sẽ bỏ qua các bệnh nhân đã có.
+
+**Đồng ý xử lý dữ liệu (Consent).** Khi đăng ký, bệnh nhân chọn riêng từng mục:
+
+| Mục | Bắt buộc | Ý nghĩa |
+| --- | --- | --- |
+| Xử lý dữ liệu để khám chữa bệnh | Có | Không đồng ý thì không dùng được dịch vụ |
+| Dùng trợ lý AI hỗ trợ tóm tắt hồ sơ | Không | Có thể bật, tắt bất cứ lúc nào trong *Tài khoản → Quyền riêng tư* |
+
+- Mỗi lựa chọn được lưu thành một tài nguyên FHIR `Consent`, kèm phiên bản và nguyên văn điều khoản bệnh nhân đã đọc. Lịch sử phiên bản cho biết bệnh nhân đổi ý lúc nào.
+- Tài khoản tạo trước khi có tính năng này, hoặc đăng ký bằng Google, sẽ được hỏi trước khi vào ứng dụng.
+- Trợ lý AI của bác sĩ không đọc được hồ sơ của bệnh nhân chưa đồng ý: mọi đường gửi dữ liệu cho AI đều kiểm tra Consent trước.
+
+API: `GET /consent/terms` (công khai), `GET /consent` và `POST /consent` (bệnh nhân).
+
+**Mã bệnh ICD-10 tiếng Việt.** Màn hình chẩn đoán của bác sĩ tra mã theo ICD-10 với tên bệnh tiếng Việt theo danh mục của Bộ Y tế (Quyết định 4469/QĐ-BYT; từ 01/7/2026 danh mục mã được quy định tại Thông tư 06/2026/TT-BYT). Có thể tìm theo mã (`J02`), theo tên có dấu hoặc không dấu (`viêm họng`, `viem hong`).
+
+Dữ liệu lấy từ trang tra cứu ICD-10 của Cục Quản lý Khám, chữa bệnh - Bộ Y tế (https://icd10.kcb.vn/), bằng nút xuất Excel. Bản hiện tại trong `scripts/terminology/icd10-vn.json` là bản trích 89 mã, gồm các bệnh hay gặp như viêm họng (J02), tăng huyết áp (I10), đái tháo đường típ 2 (E11.9), viêm dạ dày (K29), trào ngược dạ dày - thực quản (K21), rối loạn lipid máu (E78), đau lưng (M54), nhiễm trùng tiết niệu (N39.0), viêm dạ dày - ruột (A09), sốt xuất huyết Dengue (A97), kèm nguồn và tên các file gốc. Hàng tiêu đề chương, nhóm (ví dụ `V01-V99`) bị bỏ vì không phải mã chẩn đoán.
+
+```sh
+python3 scripts/terminology/icd10-xlsx-to-json.py <file1.xlsx> [file2.xlsx ...]   # gộp các file xuất, tạo icd10-vn.json
+node scripts/terminology/load-icd10-vn.mjs --project <projectId>                     # nạp vào project
+```
+
+Muốn nạp trọn bộ danh mục thì xuất file đầy đủ rồi chạy lại hai lệnh trên, không phải sửa code.
 
 ## Kiểm thử
 

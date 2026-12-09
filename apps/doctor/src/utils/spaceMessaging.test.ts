@@ -60,11 +60,12 @@ function createMockErrorResponse(status: number, message: string): Response {
 describe('direct AI', () => {
   test('streams and saves a summary with references to the selected patient’s records', async () => {
     const wrappedFetch = vi.fn().mockResolvedValue(createMockStreamingResponse(['A recent ', 'follow-up.']));
-    const searchResources = vi
-      .fn()
-      .mockImplementation(async (type: string) =>
-        type === 'Encounter' ? [{ resourceType: 'Encounter', id: 'enc-1', status: 'finished' }] : []
-      );
+    const searchResources = vi.fn().mockImplementation(async (type: string) => {
+      if (type === 'Consent') {
+        return [{ resourceType: 'Consent', patient: { reference: 'Patient/p-1' }, provision: { type: 'permit' } }];
+      }
+      return type === 'Encounter' ? [{ resourceType: 'Encounter', id: 'enc-1', status: 'finished' }] : [];
+    });
     const medplum = {
       wrappedFetch,
       searchResources,
@@ -84,7 +85,9 @@ describe('direct AI', () => {
       events: { onStreamChunk },
     });
 
-    expect(searchResources).toHaveBeenCalledTimes(5);
+    // The patient's AI consent is checked first, then five kinds of records are read
+    expect(searchResources.mock.calls[0][0]).toBe('Consent');
+    expect(searchResources).toHaveBeenCalledTimes(6);
     for (const type of ['Encounter', 'Condition', 'Observation', 'MedicationRequest', 'AllergyIntolerance']) {
       expect(searchResources).toHaveBeenCalledWith(
         type,

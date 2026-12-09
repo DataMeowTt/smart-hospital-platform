@@ -7,6 +7,7 @@ import { URLSearchParams } from 'node:url';
 const FIXTURE = 'https://medplum.com/fhir/sid/local-spaces-fixture';
 const SCHEDULING = 'https://medplum.com/fhir/StructureDefinition/SchedulingParameters';
 const TZ = 'Asia/Ho_Chi_Minh';
+const CONSENT_SYSTEM = 'https://foomedical.example.com/consent';
 const timezone = { url: 'http://hl7.org/fhir/StructureDefinition/timezone', valueCode: TZ };
 const duration = { url: 'duration', valueDuration: { value: 30, unit: 'min' } };
 const patient = {
@@ -30,8 +31,28 @@ export async function seedSpacesFixtures(medplum, projectId, viewer, writer) {
     return result;
   }
 
+  // The AI assistant only reads the records of patients who agreed to it (see apps/doctor/src/utils/aiConsent.ts)
+  async function seedAiConsent(key, subject) {
+    await seed(`ai-consent-${key}`, {
+      resourceType: 'Consent',
+      status: 'active',
+      scope: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/consentscope', code: 'patient-privacy' }] },
+      category: [
+        { coding: [{ system: 'http://loinc.org', code: '59284-0', display: 'Patient Consent' }] },
+        { coding: [{ system: CONSENT_SYSTEM, code: 'ai-assistant' }], text: 'Đồng ý dùng trợ lý AI (dữ liệu giả lập)' },
+      ],
+      patient: createReference(subject),
+      performer: [createReference(subject)],
+      dateTime: '2026-01-01T00:00:00+07:00',
+      policyRule: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'OPTIN' }] },
+      provision: { type: 'permit', purpose: [{ system: CONSENT_SYSTEM, code: 'ai-assistant' }] },
+    });
+  }
+
   const primary = await seed('patient-a', { ...patient, birthDate: '1985-03-01' });
   const hidden = await seed('patient-b', { ...patient, birthDate: '1991-09-14' });
+  await seedAiConsent('patient-a', primary);
+  await seedAiConsent('patient-b', hidden);
   const readings = [112, 121, 116];
   const observationCode = {
     coding: [{ system: 'http://loinc.org', code: '8480-6', display: 'Systolic blood pressure' }],
@@ -170,6 +191,7 @@ export async function seedSpacesFixtures(medplum, projectId, viewer, writer) {
       name: [{ text: 'Nguyễn Bé Giả Lập', family: 'Nguyễn', given: ['Bé', 'Giả Lập'] }],
       birthDate: '2024-01-10',
     });
+    await seedAiConsent('growth-child', child);
     for (const [index, [day, height]] of [
       ['2024-01-10', 51],
       ['2024-07-10', 67],
@@ -236,6 +258,8 @@ async function configureFixtureActor(medplum, projectId, primary, credentials, r
     resource: [
       { resourceType: 'Patient', criteria: `Patient?_id=${primary.id}`, readonly: !writer },
       { resourceType: 'Observation', criteria: `Observation?subject=${getReferenceString(primary)}`, readonly: true },
+      // Needed to check whether the patient agreed to the AI assistant
+      { resourceType: 'Consent', criteria: `Consent?patient=${getReferenceString(primary)}`, readonly: true },
       ...['Appointment', 'Task', 'ServiceRequest'].map((resourceType) => ({
         resourceType,
         criteria: `${resourceType}?patient=${getReferenceString(primary)}`,

@@ -12,6 +12,7 @@ import {
 } from '@medplum/core';
 import type { Appointment, Bundle, Parameters, Resource } from '@medplum/fhirtypes';
 import type { SpacesActionPreview, SpacesChart } from '../types/spaces';
+import { assertAiConsent } from './aiConsent';
 
 interface AvailableTime {
   schedule: string;
@@ -141,7 +142,21 @@ async function findPatients(
   };
 }
 
-function patientContext(value: unknown, context: SpaceToolContext, requireSelected: boolean): string {
+/**
+ * Returns the patient a tool may read, once it is the patient the clinician chose and the patient
+ * agreed to the AI assistant using their records.
+ * @param medplum - The Medplum client.
+ * @param value - The patient reference given by the model.
+ * @param context - The conversation context.
+ * @param requireSelected - Whether the patient must have been selected explicitly.
+ * @returns The patient reference.
+ */
+async function patientContext(
+  medplum: MedplumClient,
+  value: unknown,
+  context: SpaceToolContext,
+  requireSelected: boolean
+): Promise<string> {
   const patient = typeof value === 'string' && isUUID(value) ? `Patient/${value}` : value;
   if (
     !reference(patient, 'Patient') ||
@@ -150,6 +165,7 @@ function patientContext(value: unknown, context: SpaceToolContext, requireSelect
   ) {
     throw new Error('Select the patient or refine the patient search before continuing');
   }
+  await assertAiConsent(medplum, [patient]);
   return patient;
 }
 
@@ -167,7 +183,7 @@ async function searchRecords(
     if (type === 'Patient' || type === 'Practitioner' || type === 'Location' || type === 'Schedule') {
       throw new Error('This record type does not support a patient filter');
     }
-    query.set('patient', patientContext(args.patient, context, false));
+    query.set('patient', await patientContext(medplum, args.patient, context, false));
   }
   if (args.practitioner !== undefined) {
     if (type !== 'Appointment' && type !== 'Schedule') {
@@ -309,7 +325,7 @@ async function plotObservations(
   args: Record<string, unknown>,
   context: SpaceToolContext
 ): Promise<ToolResult> {
-  const patient = patientContext(args.patient, context, false);
+  const patient = await patientContext(medplum, args.patient, context, false);
   const growth = args.kind === 'growth';
   const code = text(args.code);
   const from = date(args.from);
@@ -524,7 +540,7 @@ async function previewAction(
   if (context.preview) {
     throw new Error('A change is already awaiting review in this turn');
   }
-  const patient = patientContext(args.patient, context, true);
+  const patient = await patientContext(medplum, args.patient, context, true);
   let action;
   switch (name) {
     case 'preview_appointment': {

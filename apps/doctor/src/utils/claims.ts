@@ -93,7 +93,10 @@ export function getCptChargeItems(chargeItems: ChargeItem[], encounter: Referenc
 
 export function createDiagnosisArray(conditions: Condition[]): ClaimDiagnosis[] {
   return conditions.map((condition, index) => {
-    const icd10Coding = condition.code?.coding?.find((c) => c.system === `${HTTP_HL7_ORG}/fhir/sid/icd-10-cm`);
+    // Diagnoses are coded in ICD-10 (Vietnam) or, for older records, ICD-10-CM; claims use ICD-10
+    const icd10Coding = condition.code?.coding?.find(
+      (c) => c.system === `${HTTP_HL7_ORG}/fhir/sid/icd-10` || c.system === `${HTTP_HL7_ORG}/fhir/sid/icd-10-cm`
+    );
     return {
       diagnosisCodeableConcept: {
         coding: icd10Coding

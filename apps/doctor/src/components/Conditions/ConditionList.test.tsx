@@ -11,6 +11,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { ICD10_SYSTEM, ICD10_VN_VALUESET } from '../../utils/terminology';
 import { ConditionList } from './ConditionList';
 
 const mockPatient: WithId<Patient> = {
@@ -64,7 +65,7 @@ const diabetes: WithId<Condition> = {
 };
 
 const expansions: Record<string, ValueSetExpansionContains[]> = {
-  'http://hl7.org/fhir/sid/icd-10-cm/vs/billable': [{ code: 'A00.9', display: 'Cholera, unspecified' }],
+  [ICD10_VN_VALUESET]: [{ system: ICD10_SYSTEM, code: 'A00.9', display: 'Cholera, unspecified' }],
   [HTTP_HL7_ORG + '/fhir/ValueSet/condition-clinical']: [{ code: 'active', display: 'Active' }],
 };
 
@@ -77,7 +78,7 @@ function mockValueSetExpand(medplum: MockClient): void {
 
 async function submitCholeraDiagnosis(user: UserEvent): Promise<void> {
   await user.click(screen.getByRole('button', { name: 'Add Diagnosis' }));
-  await user.type(await screen.findByRole('searchbox', { name: 'ICD-10 Code' }), 'cholera');
+  await user.type(await screen.findByRole('searchbox', { name: 'Chẩn đoán (ICD-10)' }), 'cholera');
   await user.click(await screen.findByText('Cholera, unspecified'));
   await user.type(await screen.findByRole('searchbox', { name: 'Status' }), 'active');
   await user.click(await screen.findByText('Active'));
@@ -169,7 +170,7 @@ describe('ConditionList', () => {
     await user.click(screen.getByRole('button', { name: 'Add Diagnosis' }));
 
     await waitFor(() => {
-      expect(screen.getByText('ICD-10 Code')).toBeInTheDocument();
+      expect(screen.getByText('Chẩn đoán (ICD-10)')).toBeInTheDocument();
       expect(screen.getByText('Status')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     });

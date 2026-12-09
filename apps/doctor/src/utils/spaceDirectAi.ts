@@ -3,6 +3,7 @@
 import type { MedplumClient } from '@medplum/core';
 import { getReferenceString } from '@medplum/core';
 import type { Message } from '../types/spaces';
+import { assertAiConsent } from './aiConsent';
 
 const PATIENT_RECORDS = [
   ['Encounter', 'id,status,class,type,period'],
@@ -36,6 +37,8 @@ export async function getDirectAiMessages(
   if (patientRefs.size > 5) {
     throw new Error('Select up to five patients per message');
   }
+  // Records only reach the AI assistant for patients who agreed to it
+  await assertAiConsent(medplum, [...patientRefs]);
 
   const records = await Promise.all(
     [...patientRefs].map(async (patient) => ({

@@ -11,6 +11,7 @@ const sideMenu = {
     { name: 'Thông tin cá nhân', href: '/account/profile' },
     { name: 'Bác sĩ của tôi', href: '/account/provider' },
     { name: 'Gói thành viên', href: '/account/membership-and-billing' },
+    { name: 'Quyền riêng tư', href: '/account/privacy' },
   ],
 };
 

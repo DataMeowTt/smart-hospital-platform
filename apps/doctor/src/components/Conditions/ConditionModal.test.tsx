@@ -46,7 +46,7 @@ describe('ConditionModal', () => {
 
   test('renders form fields', () => {
     setup();
-    expect(screen.getByText('ICD-10 Code')).toBeInTheDocument();
+    expect(screen.getByText('Chẩn đoán (ICD-10)')).toBeInTheDocument();
     expect(screen.getByText('Status')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
@@ -59,7 +59,7 @@ describe('ConditionModal', () => {
 
   test('renders ICD-10 code input', () => {
     setup();
-    expect(screen.getByText('ICD-10 Code')).toBeInTheDocument();
+    expect(screen.getByText('Chẩn đoán (ICD-10)')).toBeInTheDocument();
   });
 
   test('renders status input', () => {

@@ -7,6 +7,7 @@ import { CodeableConceptInput, Form, SubmitButton } from '@medplum/react';
 import type { JSX } from 'react';
 import { useCallback, useState } from 'react';
 import { showErrorNotification } from '../../utils/notifications';
+import { ICD10_VN_VALUESET } from '../../utils/terminology';
 
 export interface ConditionDialogProps {
   readonly patient: Patient;
@@ -57,8 +58,9 @@ export default function ConditionModal(props: ConditionDialogProps): JSX.Element
     <Form onSubmit={handleSubmit}>
       <Stack>
         <CodeableConceptInput
-          binding="http://hl7.org/fhir/sid/icd-10-cm/vs/billable"
-          label="ICD-10 Code"
+          binding={ICD10_VN_VALUESET}
+          label="Chẩn đoán (ICD-10)"
+          placeholder="Tìm theo mã hoặc tên bệnh, ví dụ J02 hoặc viêm họng"
           name="diagnosis"
           path="Condition.code"
           required

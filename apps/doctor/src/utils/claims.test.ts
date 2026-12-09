@@ -178,6 +178,23 @@ describe('claims utils', () => {
       expect(result.diagnosis?.[1]?.type).toEqual([{ coding: [{ code: 'secondary' }] }]);
     });
 
+    test('keeps diagnoses already coded in ICD-10, as recorded with the Vietnamese ICD-10 list', () => {
+      const conditions: Condition[] = [
+        {
+          resourceType: 'Condition',
+          id: 'condition-vn',
+          subject: { reference: 'Patient/patient-1' },
+          code: { coding: [{ system: `${HTTP_HL7_ORG}/fhir/sid/icd-10`, code: 'I10', display: 'Tăng huyết áp' }] },
+        },
+      ];
+
+      const result = buildClaimFromEncounter({ patient, encounter, practitioner, chargeItems, conditions });
+
+      expect(result.diagnosis?.[0]?.diagnosisCodeableConcept?.coding).toEqual([
+        { system: `${HTTP_HL7_ORG}/fhir/sid/icd-10`, code: 'I10', display: 'Tăng huyết áp' },
+      ]);
+    });
+
     test('omits diagnosis when there are no conditions', () => {
       const result = buildClaimFromEncounter({ patient, encounter, practitioner, chargeItems });
       expect(result.diagnosis).toBeUndefined();

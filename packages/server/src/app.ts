@@ -21,6 +21,7 @@ import { adminRouter } from './admin/routes';
 import { asyncBatchHandler } from './async-batch';
 import { authRouter } from './auth/routes';
 import { bookingRouter } from './booking/routes';
+import { consentRouter } from './consent/routes';
 import { cdsRouter } from './cds/routes';
 import { getConfig } from './config/loader';
 import type { MedplumServerConfig } from './config/types';
@@ -271,6 +272,7 @@ export async function initApp(app: Express, config: MedplumServerConfig): Promis
   apiRouter.use('/oauth2/', oauthRouter);
   apiRouter.use('/primary-doctor/', primaryDoctorRouter);
   apiRouter.use('/booking/', bookingRouter);
+  apiRouter.use('/consent/', consentRouter);
   apiRouter.use('/scim/v2/', scimRouter);
   apiRouter.use('/shl/', smartHealthLinkRouter);
   apiRouter.use('/storage/', storageRouter);

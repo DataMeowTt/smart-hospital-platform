@@ -118,3 +118,5 @@ AGENTS.md
 
 # Temp files
 temp/
+# Synthea download cache and generated synthetic records (scripts/synthea)
+.synthea/

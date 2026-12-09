@@ -5,6 +5,10 @@ import type { Mock } from 'vitest';
 import type { SpaceToolContext } from './spaceTools';
 import { runSpaceTool } from './spaceTools';
 
+function aiConsent(patient: string, type = 'permit'): object {
+  return { resourceType: 'Consent', status: 'active', patient: { reference: patient }, provision: { type } };
+}
+
 function setup(): {
   mocks: { get: Mock; post: Mock; searchResources: Mock; searchResourcePages: Mock };
   medplum: MedplumClient;
@@ -37,7 +41,9 @@ test('rejects raw FHIR destinations and never exposes confirmation as a model to
 test('normalizes an unprefixed patient ID only within the patient tool contract', async () => {
   const { medplum, mocks, context } = setup();
   const id = '1d30ef75-27d8-4663-8036-9423403379d6';
-  mocks.searchResources.mockResolvedValue([{ resourceType: 'Patient', id }]);
+  mocks.searchResources.mockImplementation(async (type: string) =>
+    type === 'Consent' ? [aiConsent(`Patient/${id}`)] : [{ resourceType: 'Patient', id }]
+  );
   mocks.post.mockResolvedValue({
     parameter: [{ name: 'preview', valueString: '{"kind":"task","token":"server-only-result"}' }],
   });
@@ -119,6 +125,7 @@ test('plots growth across pages against patient age with exact observation value
   }
   const medplum = {
     readResource: vi.fn().mockResolvedValue({ resourceType: 'Patient', id: patientId, birthDate: '2024-01-10' }),
+    searchResources: vi.fn().mockResolvedValue([aiConsent(`Patient/${patientId}`)]),
     searchResourcePages: vi.fn().mockImplementation(async function* () {
       yield [height(firstId, '2024-01-10T00:00:00.000Z', 51)];
       yield [height(lastId, '2025-01-10T00:00:00.000Z', 76)];
@@ -152,4 +159,38 @@ test('plots growth across pages against patient age with exact observation value
       },
     ],
   });
+});
+
+test('keeps the records of patients who did not agree to the AI assistant away from it', async () => {
+  const { medplum, mocks, context } = setup();
+  const declined = '1d30ef75-27d8-4663-8036-9423403379d6';
+  const unanswered = 'e21dedc0-8a1e-4bb2-b98f-38a2b1f685cc';
+  const readReference = vi.fn(async ({ reference }: { reference: string }) => ({
+    resourceType: 'Patient',
+    id: reference.slice(8),
+    name: [{ text: reference.endsWith(declined) ? 'Phạm Từ Chối' : 'Lê Chưa Chọn' }],
+  }));
+  Object.assign(medplum, { readReference });
+  mocks.searchResources.mockImplementation(async (type: string) =>
+    type === 'Consent' ? [aiConsent(`Patient/${declined}`, 'deny')] : []
+  );
+
+  for (const id of [declined, unanswered]) {
+    // Selected by the clinician, so only consent stands in the way
+    context.selectedPatients.add(`Patient/${id}`);
+    await expect(
+      runSpaceTool(medplum, 'search_records', { type: 'Observation', patient: `Patient/${id}` }, context)
+    ).rejects.toThrow('chưa đồng ý cho dùng trợ lý AI');
+    await expect(runSpaceTool(medplum, 'preview_task', { patient: id, description: 'Call' }, context)).rejects.toThrow(
+      'chưa đồng ý'
+    );
+  }
+  // Only the consent lookups ran: no clinical record was read and no action was prepared
+  expect(mocks.searchResources.mock.calls.every(([type]) => type === 'Consent')).toBe(true);
+  expect(mocks.searchResources.mock.calls[0][1]).toMatchObject({
+    category: 'https://foomedical.example.com/consent|ai-assistant',
+    status: 'active',
+  });
+  expect(mocks.get).not.toHaveBeenCalled();
+  expect(mocks.post).not.toHaveBeenCalled();
 });

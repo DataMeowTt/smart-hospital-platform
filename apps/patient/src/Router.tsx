@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { AccountPage } from './pages/account';
 import { MembershipAndBilling } from './pages/account/MembershipAndBilling';
+import { Privacy } from './pages/account/Privacy';
 import { Profile } from './pages/account/Profile';
 import { Provider } from './pages/account/Provider';
 import { CarePlanPage } from './pages/care-plan';
@@ -72,6 +73,7 @@ export function Router(): JSX.Element {
         <Route path="profile" element={<Profile />} />
         <Route path="provider" element={<Provider />} />
         <Route path="membership-and-billing" element={<MembershipAndBilling />} />
+        <Route path="privacy" element={<Privacy />} />
       </Route>
       <Route path="settings" element={<SettingsPage />} />
       <Route path="signout" element={<SignOutPage />} />

@@ -16,6 +16,7 @@
   "allowedOrigins": "*",
   "introspectionEnabled": true,
   "rateLimitsEnabled": false,
+  "logAuditEvents": true,
   "database": {
     "host": "localhost",
     "port": 5433,

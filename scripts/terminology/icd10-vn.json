@@ -1,0 +1,462 @@
+{
+  "title": "ICD-10 - Danh mục của Bộ Y tế (QĐ 4469/QĐ-BYT), bản trích",
+  "version": "QĐ 4469/QĐ-BYT",
+  "publisher": "Bộ Y tế",
+  "description": "Mã và tên bệnh tiếng Việt xuất từ trang tra cứu ICD-10 của Cục Quản lý Khám, chữa bệnh - Bộ Y tế (https://icd10.kcb.vn/), tệp TraCuu_ICD_2026-12-09.xlsx, TraCuu_ICD_2026-12-09_2.xlsx, TraCuu_ICD_2026-12-09_3.xlsx.",
+  "source": {
+    "url": "https://icd10.kcb.vn/",
+    "files": [
+      "TraCuu_ICD_2026-12-09.xlsx",
+      "TraCuu_ICD_2026-12-09_2.xlsx",
+      "TraCuu_ICD_2026-12-09_3.xlsx"
+    ],
+    "converted": "2026-12-09"
+  },
+  "codes": [
+    {
+      "code": "A00",
+      "vi": "Bệnh tả",
+      "en": "Cholera"
+    },
+    {
+      "code": "A01",
+      "vi": "Bệnh thương hàn và/hoặc bệnh phó thương hàn",
+      "en": "Typhoid and paratyphoid fevers"
+    },
+    {
+      "code": "A05",
+      "vi": "Ngộ độc thực phẩm do vi khuẩn khác, không phân loại mục khác",
+      "en": "Other bacterial foodborne intoxications, not elsewhere classified"
+    },
+    {
+      "code": "A08",
+      "vi": "Nhiễm trùng đường ruột do virus và/hoặc tác nhân xác định khác",
+      "en": "Viral and other specified intestinal infections"
+    },
+    {
+      "code": "A09.0",
+      "vi": "Viêm dạ dày - ruột và/hoặc đại tràng do nhiễm trùng khác và/hoặc không xác định",
+      "en": "Other and unspecified gastroenteritis and colitis of infectious origin"
+    },
+    {
+      "code": "A09.9",
+      "vi": "Viêm dạ dày - ruột và/hoặc đại tràng không xác định căn nguyên",
+      "en": "Gastroenteritis and colitis of unspecified origin"
+    },
+    {
+      "code": "A30",
+      "vi": "Bệnh phong [bệnh Hansen]",
+      "en": "Leprosy [Hansen disease]"
+    },
+    {
+      "code": "A92",
+      "vi": "Bệnh sốt virus khác do muỗi truyền",
+      "en": "Other mosquito-borne viral fevers"
+    },
+    {
+      "code": "A95",
+      "vi": "Bệnh sốt vàng",
+      "en": "Yellow fever"
+    },
+    {
+      "code": "A95.0",
+      "vi": "Bệnh sốt vàng cộng sinh [bệnh sốt vàng ở động vật hoang dã]",
+      "en": "Sylvatic yellow fever"
+    },
+    {
+      "code": "A95.9",
+      "vi": "Bệnh sốt vàng, không xác định",
+      "en": "Yellow fever, unspecified"
+    },
+    {
+      "code": "A97",
+      "vi": "Bệnh sốt xuất huyết Dengue",
+      "en": "Dengue"
+    },
+    {
+      "code": "A97.0",
+      "vi": "Bệnh sốt xuất huyết Dengue không có dấu hiệu cảnh báo",
+      "en": "Dengue without warning signs"
+    },
+    {
+      "code": "A97.1",
+      "vi": "Bệnh sốt xuất huyết Dengue có dấu hiệu cảnh báo",
+      "en": "Dengue with warning signs"
+    },
+    {
+      "code": "A97.2",
+      "vi": "Bệnh sốt xuất huyết Dengue nặng",
+      "en": "Severe Dengue"
+    },
+    {
+      "code": "A97.9",
+      "vi": "Bệnh sốt xuất huyết Dengue, không xác định",
+      "en": "Dengue, unspecified"
+    },
+    {
+      "code": "E11.9",
+      "vi": "Bệnh đái tháo đường típ 2, không kèm biến chứng",
+      "en": "Type 2 diabetes mellitus, without complications"
+    },
+    {
+      "code": "E54",
+      "vi": "Thiếu acid ascorbic",
+      "en": "Ascorbic acid deficiency"
+    },
+    {
+      "code": "E78.0",
+      "vi": "Tăng cholesterol máu đơn thuần",
+      "en": "Pure hypercholesterolaemia"
+    },
+    {
+      "code": "E78.1",
+      "vi": "Tăng triglycerid máu đơn thuần",
+      "en": "Pure hyperglyceridaemia"
+    },
+    {
+      "code": "E78.2",
+      "vi": "Tăng lipid máu hỗn hợp",
+      "en": "Mixed hyperlipidaemia"
+    },
+    {
+      "code": "E78.3",
+      "vi": "Tăng chylomicron máu",
+      "en": "Hyperchylomicronaemia"
+    },
+    {
+      "code": "E78.4",
+      "vi": "Tăng lipid máu khác",
+      "en": "Other hyperlipidaemia"
+    },
+    {
+      "code": "E78.5",
+      "vi": "Tăng lipid máu, không xác định",
+      "en": "Hyperlipidaemia, unspecified"
+    },
+    {
+      "code": "E78.6",
+      "vi": "Thiếu lipoprotein",
+      "en": "Lipoprotein deficiency"
+    },
+    {
+      "code": "E78.8",
+      "vi": "Rối loạn chuyển hóa lipoprotein khác",
+      "en": "Other disorders of lipoprotein metabolism"
+    },
+    {
+      "code": "E78.9",
+      "vi": "Rối loạn chuyển hóa lipoprotein, không xác định",
+      "en": "Disorder of lipoprotein metabolism, unspecified"
+    },
+    {
+      "code": "F00",
+      "vi": "Sa sút trí tuệ do bệnh Alzheimer (G30.-)",
+      "en": "Dementia in Alzheimer disease (G30.-)"
+    },
+    {
+      "code": "F20",
+      "vi": "Tâm thần phân liệt",
+      "en": "Schizophrenia"
+    },
+    {
+      "code": "F20.1",
+      "vi": "Tâm thần phân liệt thể thanh xuân",
+      "en": "Hebephrenic schizophrenia"
+    },
+    {
+      "code": "F20.3",
+      "vi": "Tâm thần phân liệt thể không xác định",
+      "en": "Undifferentiated schizophrenia"
+    },
+    {
+      "code": "F20.4",
+      "vi": "Tâm thần phân liệt thể trầm cảm sau phân liệt",
+      "en": "Post-schizophrenic depression"
+    },
+    {
+      "code": "I10",
+      "vi": "Bệnh tăng huyết áp vô căn (nguyên phát)",
+      "en": "Essential (primary) hypertension"
+    },
+    {
+      "code": "J02.0",
+      "vi": "Viêm họng do liên cầu khuẩn [Streptococcus]",
+      "en": "Streptococcal pharyngitis"
+    },
+    {
+      "code": "J02.9",
+      "vi": "Viêm họng cấp tính, không xác định",
+      "en": "Acute pharyngitis, unspecified"
+    },
+    {
+      "code": "K21.0",
+      "vi": "Bệnh trào ngược dạ dày - thực quản kèm viêm thực quản",
+      "en": "Gastro-oesophageal reflux disease with oesophagitis"
+    },
+    {
+      "code": "K21.9",
+      "vi": "Bệnh trào ngược dạ dày - thực quản không kèm viêm thực quản",
+      "en": "Gastro-oesophageal reflux disease without oesophagitis"
+    },
+    {
+      "code": "K29.6",
+      "vi": "Viêm dạ dày khác",
+      "en": "Other gastritis"
+    },
+    {
+      "code": "K29.7",
+      "vi": "Viêm dạ dày, không xác định",
+      "en": "Gastritis, unspecified"
+    },
+    {
+      "code": "M54",
+      "vi": "Đau lưng",
+      "en": "Dorsalgia"
+    },
+    {
+      "code": "M54.0",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng",
+      "en": "Panniculitis affecting regions of neck and back"
+    },
+    {
+      "code": "M54.00",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, nhiều vị trí của cột sống",
+      "en": "Panniculitis affecting regions of neck and back, multiple sites in spine"
+    },
+    {
+      "code": "M54.01",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng trục - đội - chẩm",
+      "en": "Panniculitis affecting regions of neck and back, occipito-atlanto-axial region"
+    },
+    {
+      "code": "M54.02",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng cổ",
+      "en": "Panniculitis affecting regions of neck and back, cervical region"
+    },
+    {
+      "code": "M54.03",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng cổ - ngực",
+      "en": "Panniculitis affecting regions of neck and back, cervicothoracic region"
+    },
+    {
+      "code": "M54.04",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng (lồng) ngực",
+      "en": "Panniculitis affecting regions of neck and back, thoracic region"
+    },
+    {
+      "code": "M54.05",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng ngực - thắt lưng",
+      "en": "Panniculitis affecting regions of neck and back, thoracolumbar region"
+    },
+    {
+      "code": "M54.06",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng thắt lưng",
+      "en": "Panniculitis affecting regions of neck and back, lumbar region"
+    },
+    {
+      "code": "M54.07",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vùng thắt lưng - cùng",
+      "en": "Panniculitis affecting regions of neck and back, lumbosacral region"
+    },
+    {
+      "code": "M54.09",
+      "vi": "Viêm mô mỡ dưới da tại vùng cổ và/hoặc lưng, vị trí không xác định",
+      "en": "Panniculitis affecting regions of neck and back, site unspecified"
+    },
+    {
+      "code": "N39.0",
+      "vi": "Nhiễm trùng đường tiết niệu, vị trí không xác định",
+      "en": "Urinary tract infection, site not specified"
+    },
+    {
+      "code": "N39.1",
+      "vi": "Protein niệu [tiểu đạm] dai dẳng, không xác định",
+      "en": "Persistent proteinuria, unspecified"
+    },
+    {
+      "code": "N39.2",
+      "vi": "Protein niệu [tiểu đạm] tư thế đứng, không xác định",
+      "en": "Orthostatic proteinuria, unspecified"
+    },
+    {
+      "code": "N39.3",
+      "vi": "Tiểu tiện không tự chủ do căng thẳng",
+      "en": "Stress incontinence"
+    },
+    {
+      "code": "N39.4",
+      "vi": "Tiểu tiện không tự chủ xác định khác",
+      "en": "Other specified urinary incontinence"
+    },
+    {
+      "code": "N39.8",
+      "vi": "Rối loạn xác định khác của hệ tiết niệu",
+      "en": "Other specified disorders of urinary system"
+    },
+    {
+      "code": "N39.9",
+      "vi": "Rối loạn hệ tiết niệu, không xác định",
+      "en": "Disorder of urinary system, unspecified"
+    },
+    {
+      "code": "R00",
+      "vi": "Nhịp tim bất thường",
+      "en": "Abnormalities of heart beat"
+    },
+    {
+      "code": "R00.0",
+      "vi": "Nhịp tim nhanh, không xác định",
+      "en": "Tachycardia, unspecified"
+    },
+    {
+      "code": "R00.3",
+      "vi": "Ngừng tim với hoạt động điện vô mạch, không phân loại mục khác",
+      "en": "Pulseless electrical activity, not elsewhere classified"
+    },
+    {
+      "code": "R00.8",
+      "vi": "Nhịp tim bất thường khác và/hoặc không xác định",
+      "en": "Other and unspecified abnormalities of heart beat"
+    },
+    {
+      "code": "R03",
+      "vi": "Chỉ số huyết áp bất thường, không có chẩn đoán",
+      "en": "Abnormal blood-pressure reading, without diagnosis"
+    },
+    {
+      "code": "R04",
+      "vi": "Chảy máu đường hô hấp",
+      "en": "Haemorrhage from respiratory passages"
+    },
+    {
+      "code": "R70",
+      "vi": "Tăng tốc độ lắng hồng cầu và/hoặc độ nhớt huyết tương bất thường",
+      "en": "Elevated erythrocyte sedimentation rate and abnormality of plasma viscosity"
+    },
+    {
+      "code": "V03",
+      "vi": "Người đi bộ bị thương do va chạm với ô tô, xe bán tải hoặc xe tải nhỏ",
+      "en": "Pedestrian injured in collision with car, pick-up truck or van"
+    },
+    {
+      "code": "Y85",
+      "vi": "Di chứng của tai nạn giao thông vận tải",
+      "en": "Sequelae of transport accidents"
+    },
+    {
+      "code": "Y85.0",
+      "vi": "Di chứng của tai nạn xe cơ giới",
+      "en": "Sequelae of motor-vehicle accident"
+    },
+    {
+      "code": "Z00",
+      "vi": "Khám lâm sàng và/hoặc cận lâm sàng cho những người không có than phiền về sức khỏe và/hoặc chẩn đoán được ghi nhận",
+      "en": "General examination and investigation of persons without complaint and reported diagnosis"
+    },
+    {
+      "code": "Z00.0",
+      "vi": "Khám sức khỏe tổng quát",
+      "en": "General medical examination"
+    },
+    {
+      "code": "Z01",
+      "vi": "Khám lâm sàng và/hoặc cận lâm sàng chuyên khoa cho những người không có than phiền về sức khỏe hoặc chẩn đoán được ghi nhận",
+      "en": "Other special examinations and investigations of persons without complaint or reported diagnosis"
+    },
+    {
+      "code": "Z04.0",
+      "vi": "Xét nghiệm phát hiện rượu và/hoặc ma túy trong máu",
+      "en": "Blood-alcohol and blood-drug test"
+    },
+    {
+      "code": "Z04.1",
+      "vi": "Khám và/hoặc theo dõi sau tai nạn giao thông",
+      "en": "Examination and observation following transport accident"
+    },
+    {
+      "code": "Z70",
+      "vi": "Tư vấn liên quan đến thái độ, hành vi và/hoặc khuynh hướng tình dục",
+      "en": "Counselling related to sexual attitude, behaviour and orientation"
+    },
+    {
+      "code": "Z70.0",
+      "vi": "Tư vấn liên quan đến thái độ tình dục",
+      "en": "Counselling related to sexual attitude"
+    },
+    {
+      "code": "Z72.0",
+      "vi": "Sử dụng thuốc lá",
+      "en": "Tobacco use"
+    },
+    {
+      "code": "Z72.1",
+      "vi": "Sử dụng rượu",
+      "en": "Alcohol use"
+    },
+    {
+      "code": "Z72.2",
+      "vi": "Sử dụng ma túy",
+      "en": "Drug use"
+    },
+    {
+      "code": "Z72.3",
+      "vi": "Không luyện tập thể dục",
+      "en": "Lack of physical exercise"
+    },
+    {
+      "code": "Z72.4",
+      "vi": "Chế độ ăn uống và/hoặc thói quen ăn uống không phù hợp",
+      "en": "Inappropriate diet and eating habits"
+    },
+    {
+      "code": "Z72.5",
+      "vi": "Hành vi tình dục nguy cơ cao",
+      "en": "High-risk sexual behaviour"
+    },
+    {
+      "code": "Z72.8",
+      "vi": "Vấn đề khác liên quan đến lối sống",
+      "en": "Other problems related to lifestyle"
+    },
+    {
+      "code": "Z74",
+      "vi": "Vấn đề liên quan tình trạng phụ thuộc vào người chăm sóc",
+      "en": "Problems related to care-provider dependency"
+    },
+    {
+      "code": "Z75",
+      "vi": "Vấn đề liên quan đến cơ sở y tế và/hoặc dịch vụ chăm sóc sức khỏe khác",
+      "en": "Problems related to medical facilities and other health care"
+    },
+    {
+      "code": "Z80",
+      "vi": "Tiền sử gia đình có u ác tính",
+      "en": "Family history of malignant neoplasm"
+    },
+    {
+      "code": "Z82",
+      "vi": "Tiền sử gia đình có một số khuyết tật và bệnh mạn tính dẫn đến tàn tật",
+      "en": "Family history of certain disabilities and chronic diseases leading to disablement"
+    },
+    {
+      "code": "Z89",
+      "vi": "Mất chi mắc phải",
+      "en": "Acquired absence of limb"
+    },
+    {
+      "code": "Z89.0",
+      "vi": "Mất nhiều ngón tay mắc phải [bao gồm ngón cái], một bên",
+      "en": "Acquired absence of finger(s) [including thumb], unilateral"
+    },
+    {
+      "code": "Z95",
+      "vi": "Sự có mặt thiết bị/dụng cụ cấy ghép tim và/hoặc mạch máu",
+      "en": "Presence of cardiac and vascular implants and grafts"
+    },
+    {
+      "code": "Z96",
+      "vi": "Sự có mặt của thiết bị/dụng cụ cấy ghép chức năng khác",
+      "en": "Presence of other functional implants"
+    }
+  ]
+}
